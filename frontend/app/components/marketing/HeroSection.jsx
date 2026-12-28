@@ -233,25 +233,24 @@ export default function HeroSection() {
   const current = DEMOS[activeIdx];
 
   return (
-    <section style={{
-      minHeight: 'calc(100vh - 64px)',
+    <section className="hero-section" style={{
       display: 'flex',
       alignItems: 'center',
-      padding: '32px 0 48px',
+      padding: 'clamp(28px, 5vw, 56px) 0 clamp(36px, 6vw, 64px)',
       background: 'radial-gradient(circle at 80% 25%, rgba(5, 173, 152, 0.11) 0%, rgba(240, 253, 249, 0) 58%)'
     }}>
       <div className="landing-container hero-grid" style={{
         width: '100%',
         display: 'grid',
-        gridTemplateColumns: 'minmax(320px, 0.92fr) minmax(420px, 1.25fr)',
+        gridTemplateColumns: 'minmax(0, 0.92fr) minmax(0, 1.25fr)',
         gap: '44px',
         alignItems: 'stretch'
       }}>
         {/* LEFT COLUMN */}
-        <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '20px', paddingBottom: '2px' }}>
+        <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '20px', paddingBottom: '2px' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
             <h1 style={{
-              fontSize: 'clamp(2.55rem, 4.4vw, 3.8rem)',
+              fontSize: 'clamp(2rem, 4.4vw, 3.8rem)',
               lineHeight: 1.06,
               letterSpacing: '-0.04em',
               color: '#111616',
@@ -298,7 +297,7 @@ export default function HeroSection() {
           </div>
 
           {/* Compact Single-Line Solo & Teams Buttons (Bottom-aligned with right mockup) */}
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', maxWidth: '500px' }}>
+          <div className="hero-cta-row" style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', maxWidth: '500px', width: '100%' }}>
             <a
               href="/sign-up?plan=solo"
               onClick={() => { if (typeof window !== 'undefined') localStorage.setItem('cognitrag_plan', 'solo'); }}
@@ -350,13 +349,15 @@ export default function HeroSection() {
 
         {/* RIGHT COLUMN — Bold Browser Frame + Floating Cognitrag Voice Overlay */}
         <div
+          className="hero-browser-wrap"
           onMouseEnter={() => setPaused(true)}
           onMouseLeave={() => setPaused(false)}
-          style={{ position: 'relative', display: 'flex', flexDirection: 'column', padding: '0 14px' }}
+          style={{ position: 'relative', minWidth: 0, display: 'flex', flexDirection: 'column', padding: '0 14px' }}
         >
           {/* Left / Right Arrow Buttons */}
           <button
             type="button"
+            className="hero-arrow-btn hero-arrow-left"
             aria-label="Previous app"
             onClick={() => setActiveIdx((prev) => (prev - 1 + DEMOS.length) % DEMOS.length)}
             style={{
@@ -382,6 +383,7 @@ export default function HeroSection() {
           </button>
           <button
             type="button"
+            className="hero-arrow-btn hero-arrow-right"
             aria-label="Next app"
             onClick={() => setActiveIdx((prev) => (prev + 1) % DEMOS.length)}
             style={{
@@ -446,7 +448,7 @@ export default function HeroSection() {
               }}>
                 https://{current.tabUrl}
               </div>
-              <div style={{ display: 'flex', gap: '4px', flexShrink: 0 }}>
+              <div className="hero-browser-tabs" style={{ display: 'flex', gap: '4px', flexShrink: 0 }}>
                 {DEMOS.map((d, i) => (
                   <button
                     key={d.key}

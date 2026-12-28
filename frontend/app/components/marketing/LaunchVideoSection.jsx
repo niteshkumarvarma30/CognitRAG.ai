@@ -15,13 +15,13 @@ export default function LaunchVideoSection() {
         className="landing-container launch-video-grid"
         style={{
           display: 'grid',
-          gridTemplateColumns: 'minmax(280px, 0.8fr) minmax(340px, 1.25fr)',
+          gridTemplateColumns: 'minmax(0, 0.8fr) minmax(0, 1.25fr)',
           gap: '44px',
           alignItems: 'center',
         }}
       >
         {/* Left: Compact Title & Description */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+        <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '12px' }}>
           <span
             style={{
               width: 'fit-content',
@@ -138,6 +138,7 @@ export default function LaunchVideoSection() {
         {/* Right: Bold Editorial Video Frame */}
         <div
           style={{
+            minWidth: 0,
             backgroundColor: '#0d1b22',
             border: '2px solid #111616',
             borderRadius: '16px',

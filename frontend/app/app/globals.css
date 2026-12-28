@@ -172,9 +172,9 @@ body {
   background-color: var(--bg);
   color: var(--text-primary);
   min-height: 100vh;
-  width: 100vw;
+  width: 100%;
   overflow-y: auto;
-  overflow-x: hidden;
+  overflow-x: clip;
   font-size: 15px;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
@@ -1191,8 +1191,14 @@ input:focus, textarea:focus, select:focus {
    Desktop layout remains completely unchanged above 960px.
    ============================================================ */
 html, body {
-  max-width: 100vw;
+  max-width: 100%;
   overflow-x: clip;
+}
+
+.hero-grid > *,
+.launch-video-grid > *,
+.claim-flow-grid > * {
+  min-width: 0;
 }
 
 @media (max-width: 960px) {
@@ -1224,17 +1230,32 @@ html, body {
   .nav-desktop-actions {
     display: none !important;
   }
+  .hero-browser-wrap {
+    padding: 0 !important;
+  }
+  .hero-browser-tabs {
+    display: none !important;
+  }
+  .hero-arrow-left {
+    left: 6px !important;
+  }
+  .hero-arrow-right {
+    right: 6px !important;
+  }
   .hero-browser-grid {
     grid-template-columns: 1fr !important;
     min-height: auto !important;
   }
   .hero-cta-row {
-    flex-wrap: wrap !important;
+    flex-direction: column !important;
+    max-width: 100% !important;
   }
   .hero-cta-row > a,
   .hero-cta-row > button {
-    width: 100%;
+    flex: none !important;
+    width: 100% !important;
     justify-content: center;
+    white-space: normal !important;
   }
   .nav-brand-text {
     font-size: 1.55rem !important;
