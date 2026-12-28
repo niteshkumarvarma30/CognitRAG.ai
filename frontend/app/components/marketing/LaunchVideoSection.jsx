@@ -12,7 +12,7 @@ export default function LaunchVideoSection() {
       }}
     >
       <div
-        className="landing-container"
+        className="landing-container launch-video-grid"
         style={{
           display: 'grid',
           gridTemplateColumns: 'minmax(280px, 0.8fr) minmax(340px, 1.25fr)',

@@ -1186,3 +1186,59 @@ input:focus, textarea:focus, select:focus {
   }
 }
 
+/* ============================================================
+   Landing Page Mobile & Tablet Responsiveness (<= 960px / 640px)
+   Desktop layout remains completely unchanged above 960px.
+   ============================================================ */
+html, body {
+  max-width: 100vw;
+  overflow-x: clip;
+}
+
+@media (max-width: 960px) {
+  .hero-grid,
+  .launch-video-grid,
+  .claim-flow-grid {
+    grid-template-columns: 1fr !important;
+    gap: 28px !important;
+  }
+  .claim-flow-arrow {
+    transform: rotate(90deg);
+    margin: -6px auto;
+  }
+}
+
+@media (max-width: 768px) {
+  .landing-container {
+    padding-left: 16px !important;
+    padding-right: 16px !important;
+  }
+  .desktop-nav {
+    display: none !important;
+  }
+  .mobile-menu-btn {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+  }
+  .nav-desktop-actions {
+    display: none !important;
+  }
+  .hero-browser-grid {
+    grid-template-columns: 1fr !important;
+    min-height: auto !important;
+  }
+  .hero-cta-row {
+    flex-wrap: wrap !important;
+  }
+  .hero-cta-row > a,
+  .hero-cta-row > button {
+    width: 100%;
+    justify-content: center;
+  }
+  .nav-brand-text {
+    font-size: 1.55rem !important;
+  }
+}
+
+

@@ -38,7 +38,7 @@ export default function GlobalNav() {
           textDecoration: 'none',
           color: '#09090B'
         }}>
-          <span style={{
+          <span className="nav-brand-text" style={{
             fontWeight: 800,
             fontSize: '1.9rem',
             letterSpacing: '-0.04em',
@@ -75,7 +75,8 @@ export default function GlobalNav() {
         </nav>
 
         {/* Actions */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <div className="nav-desktop-actions" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
           <a
             href="/downloads/cognitrag-chrome-extension.zip"
             download="cognitrag-chrome-extension.zip"
@@ -131,6 +132,7 @@ export default function GlobalNav() {
           >
             Start Free Trial <ArrowRight size={14} />
           </Link>
+          </div>
 
           <button
             onClick={() => setMobileOpen(!mobileOpen)}
@@ -165,11 +167,37 @@ export default function GlobalNav() {
               key={link.label}
               href={link.href}
               onClick={() => setMobileOpen(false)}
-              style={{ color: '#09090B', textDecoration: 'none', fontWeight: 500, fontSize: '0.92rem' }}
+              style={{ color: '#09090B', textDecoration: 'none', fontWeight: 600, fontSize: '0.94rem' }}
             >
               {link.label}
             </a>
           ))}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', paddingTop: '8px', borderTop: '1px solid #E4E7EC' }}>
+            <a
+              href="/downloads/cognitrag-chrome-extension.zip"
+              download="cognitrag-chrome-extension.zip"
+              onClick={() => { setMobileOpen(false); fetch(`${getApiUrl()}/api/v1/analytics/extension-download`, { method: 'POST', keepalive: true }).catch(() => {}); }}
+              style={{ textAlign: 'center', backgroundColor: '#0d1b22', color: '#FFFFFF', textDecoration: 'none', padding: '10px 14px', fontSize: '0.86rem', fontWeight: 700, borderRadius: '8px', border: '1.5px solid #111616' }}
+            >
+              Download Extension (.zip)
+            </a>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+              <Link
+                href="/sign-in"
+                onClick={() => setMobileOpen(false)}
+                style={{ textAlign: 'center', color: '#09090B', textDecoration: 'none', padding: '9px 12px', fontSize: '0.86rem', fontWeight: 700, borderRadius: '8px', border: '1px solid #D0D7DE', background: '#F8FAFC' }}
+              >
+                Sign In
+              </Link>
+              <Link
+                href="/sign-up?plan=teams"
+                onClick={() => setMobileOpen(false)}
+                style={{ textAlign: 'center', backgroundColor: '#05AD98', color: '#FFFFFF', textDecoration: 'none', borderRadius: '8px', padding: '9px 12px', fontSize: '0.86rem', fontWeight: 700 }}
+              >
+                Start Trial
+              </Link>
+            </div>
+          </div>
         </div>
       )}
     </header>

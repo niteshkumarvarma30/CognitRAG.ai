@@ -68,7 +68,7 @@ export default function ClaimDemo() {
 
         {/* Signature Voice -> 4-Node Animated Flow (Bold Editorial Style) */}
         <div style={{ position: 'relative' }}>
-          <div style={{
+          <div className="claim-flow-grid" style={{
             backgroundColor: '#FFFFFF',
             border: '2px solid #111616',
             borderRadius: '18px',

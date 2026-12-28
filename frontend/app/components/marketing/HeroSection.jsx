@@ -240,7 +240,7 @@ export default function HeroSection() {
       padding: '32px 0 48px',
       background: 'radial-gradient(circle at 80% 25%, rgba(5, 173, 152, 0.11) 0%, rgba(240, 253, 249, 0) 58%)'
     }}>
-      <div className="landing-container" style={{
+      <div className="landing-container hero-grid" style={{
         width: '100%',
         display: 'grid',
         gridTemplateColumns: 'minmax(320px, 0.92fr) minmax(420px, 1.25fr)',
@@ -470,7 +470,7 @@ export default function HeroSection() {
             </div>
 
             {/* Layered Workspace: Background Active App + Floating Cognitrag Voice Overlay */}
-            <div style={{ position: 'relative', flex: 1, display: 'grid', gridTemplateColumns: '0.9fr 1.1fr', minHeight: '425px' }}>
+            <div className="hero-browser-grid" style={{ position: 'relative', flex: 1, display: 'grid', gridTemplateColumns: '0.9fr 1.1fr', minHeight: '425px' }}>
               {/* Background App Tab (Cycles Slack / Jira / Notion / GitHub) */}
               <div style={{
                 padding: '20px 18px',
