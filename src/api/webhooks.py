@@ -1,5 +1,5 @@
 """
-Unified Webhook Receiver for CognitRAG v5.
+Unified Webhook Receiver for Cognitrag v5.
 
 Receives inbound events from Slack, GitHub, and Jira.
 Performs cryptographic signature verification, de-duplicates using public.webhook_events,

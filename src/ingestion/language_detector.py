@@ -1,5 +1,5 @@
 """
-CognitRAG v2 — Language Detector
+Cognitrag v2 — Language Detector
 Tags each text unit as 'en', 'hi-latn', or 'mixed'.
 Handles Romanized Hindi (Hinglish) — the key differentiator.
 """

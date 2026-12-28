@@ -1,5 +1,5 @@
 """
-CognitRAG v2 — Bot API Routes
+Cognitrag v2 — Bot API Routes
 FastAPI router for Slack Events API webhooks and OAuth install flow.
 """
 import os
@@ -64,6 +64,7 @@ async def slack_install(tenant_id: str = None):
         "commands",
         "app_mentions:read",
         "users:read",
+        "groups:read",
         "groups:history",
         "im:history",
         "mpim:history"
@@ -111,17 +112,20 @@ async def slack_callback(code: str, state: str = None, error: str = None):
 
     db = supabase_manager.get_admin_client()
 
-    # Update tenant with Slack team info
-    tenant_id = state
-    if tenant_id:
-        db.table("tenants").update({
+    # Update tenant with Slack team info (convert Clerk user_... ID to deterministic UUID)
+    if state:
+        from src.api.routes import get_tenant_uuid
+        uuid_tenant = get_tenant_uuid(state)
+        db.table("tenants").upsert({
+            "id": uuid_tenant,
+            "name": f"User {state}",
             "slack_team_id": team.get("id"),
             "slack_team_name": team.get("name")
-        }).eq("id", tenant_id).execute()
+        }).execute()
 
-        # Store token in vault
+        # Store token in tenant_integrations
         db.table("tenant_integrations").upsert({
-            "tenant_id": tenant_id,
+            "tenant_id": uuid_tenant,
             "integration_type": "slack",
             "access_token": bot_token,
             "workspace_id": team.get("id"),

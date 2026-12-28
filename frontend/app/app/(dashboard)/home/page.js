@@ -52,7 +52,7 @@ export default function HomePage() {
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.5rem' }}>
           <Brain size={28} style={{ color: 'var(--accent)' }} />
           <h1 style={{ fontSize: '1.7rem', fontWeight: 800, letterSpacing: '-0.03em' }}>
-            Company Brain
+            Cognitrag Workspace
           </h1>
         </div>
         <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem' }}>

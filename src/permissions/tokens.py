@@ -1,5 +1,5 @@
 """
-Permission Tokens — Resolution, caching, and hashing for CognitRAG v5.
+Permission Tokens — Resolution, caching, and hashing for Cognitrag v5.
 
 Tokens follow standard format:
 - 'public': Accessible by all members of the tenant (legacy manual uploads, public docs)

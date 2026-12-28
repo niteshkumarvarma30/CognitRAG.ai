@@ -1,5 +1,5 @@
 /**
- * CognitRAG UI Primitives — Barrel Export
+ * Cognitrag UI Primitives — Barrel Export
  * Import all design system components from one place:
  * import { Button, Card, Badge, Modal, Drawer, Tabs, Input, Skeleton, CommandPalette } from '@/components/ui';
  */

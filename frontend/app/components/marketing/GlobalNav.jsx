@@ -1,17 +1,17 @@
 'use client';
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { Menu, X, ShieldCheck } from 'lucide-react';
+import { Menu, X, ShieldCheck, ArrowRight } from 'lucide-react';
+import { getApiUrl } from '@/lib/api';
 
-export default function GlobalNav({ onOpenEarlyAccess }) {
+export default function GlobalNav() {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const navLinks = [
-    { label: 'Demo', href: '#demo' },
-    { label: 'Connections', href: '#connections' },
-    { label: 'Privacy', href: '#privacy' },
-    { label: 'Plans', href: '#plans' },
-    { label: 'Contact', href: 'mailto:niteshkumarvarma@cognitrag.com' }
+    { label: 'Product', href: '#demo' },
+    { label: 'Integrations', href: '#demo' },
+    { label: 'Security', href: '#privacy' },
+    { label: 'Pricing', href: '#plans' },
   ];
 
   return (
@@ -19,90 +19,96 @@ export default function GlobalNav({ onOpenEarlyAccess }) {
       position: 'sticky',
       top: 0,
       zIndex: 100,
-      backgroundColor: 'rgba(8, 11, 20, 0.85)',
-      backdropFilter: 'blur(12px)',
-      WebkitBackdropFilter: 'blur(12px)',
-      borderBottom: '1px solid var(--line)',
-      paddingTop: 'env(safe-area-inset-top, 0px)'
+      backgroundColor: 'rgba(240, 253, 249, 0.92)',
+      backdropFilter: 'blur(14px)',
+      WebkitBackdropFilter: 'blur(14px)',
+      borderBottom: '1px solid rgba(187, 191, 191, 0.45)',
+      boxShadow: '0 1px 0 rgba(17, 22, 22, 0.03)'
     }}>
       <div className="landing-container" style={{
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
-        height: '60px'
+        height: '64px'
       }}>
         {/* Brand */}
         <Link href="/" style={{
           display: 'flex',
           alignItems: 'center',
-          gap: '8px',
           textDecoration: 'none',
-          color: 'var(--ink)'
+          color: '#09090B'
         }}>
-          <div style={{
-            width: '28px',
-            height: '28px',
-            borderRadius: '6px',
-            background: 'var(--ind)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            color: '#FFFFFF'
-          }}>
-            <ShieldCheck size={16} />
-          </div>
           <span style={{
-            fontWeight: 700,
-            fontSize: '1.05rem',
-            letterSpacing: '-0.02em',
-            fontFamily: 'system-ui, -apple-system, sans-serif'
+            fontWeight: 800,
+            fontSize: '1.9rem',
+            letterSpacing: '-0.04em',
+            color: '#09090B',
+            lineHeight: 1
           }}>
-            CognitRAG<span style={{ color: 'var(--ind)' }}>.ai</span>
+            Cognitrag
           </span>
         </Link>
 
-        {/* Desktop Navigation */}
+        {/* Desktop Nav */}
         <nav style={{
-          display: 'none',
+          display: 'flex',
           alignItems: 'center',
-          gap: '24px'
+          gap: '28px'
         }} className="desktop-nav">
           {navLinks.map((link) => (
             <a
               key={link.label}
               href={link.href}
               style={{
-                color: 'var(--mute)',
+                color: '#0A0A0A',
                 textDecoration: 'none',
-                fontSize: '0.9rem',
+                fontSize: '0.88rem',
                 fontWeight: 500,
                 transition: 'color 0.15s ease'
               }}
-              onMouseEnter={(e) => (e.target.style.color = 'var(--ink)')}
-              onMouseLeave={(e) => (e.target.style.color = 'var(--mute)')}
+              onMouseEnter={(e) => (e.currentTarget.style.color = '#09090B')}
+              onMouseLeave={(e) => (e.currentTarget.style.color = '#0A0A0A')}
             >
               {link.label}
             </a>
           ))}
         </nav>
 
-        {/* CTA and Mobile toggle */}
+        {/* Actions */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <a
+            href="/downloads/cognitrag-chrome-extension.zip"
+            download="cognitrag-chrome-extension.zip"
+            onClick={() => { fetch(`${getApiUrl()}/api/v1/analytics/extension-download`, { method: 'POST', keepalive: true }).catch(() => {}); }}
+            style={{
+              backgroundColor: '#0d1b22',
+              color: '#FFFFFF',
+              textDecoration: 'none',
+              padding: '7px 13px',
+              fontSize: '0.82rem',
+              fontWeight: 700,
+              borderRadius: '8px',
+              border: '1.5px solid #111616',
+              boxShadow: '2px 2px 0 #05AD98',
+              whiteSpace: 'nowrap'
+            }}
+          >
+            Download Extension
+          </a>
+
           <Link
             href="/sign-in"
             style={{
-              color: 'var(--ink)',
+              color: '#09090B',
               textDecoration: 'none',
-              padding: '6px 12px',
+              padding: '7px 14px',
               fontSize: '0.85rem',
               fontWeight: 600,
-              borderRadius: '6px',
-              border: '1px solid var(--line)',
-              backgroundColor: 'transparent',
+              borderRadius: '8px',
+              border: '1px solid #D0D7DE',
+              background: 'linear-gradient(180deg, #FFFFFF 0%, #F4F6F8 100%)',
               transition: 'all 0.15s ease'
             }}
-            onMouseEnter={(e) => { e.target.style.borderColor = 'var(--ind)'; e.target.style.color = 'var(--ind)'; }}
-            onMouseLeave={(e) => { e.target.style.borderColor = 'var(--line)'; e.target.style.color = 'var(--ink)'; }}
           >
             Sign In
           </Link>
@@ -110,116 +116,62 @@ export default function GlobalNav({ onOpenEarlyAccess }) {
           <Link
             href="/sign-up?plan=teams"
             style={{
-              backgroundColor: 'var(--ind)',
+              backgroundColor: '#05AD98',
               color: '#FFFFFF',
               textDecoration: 'none',
-              borderRadius: '6px',
-              padding: '7px 14px',
+              borderRadius: '8px',
+              padding: '8px 15px',
               fontSize: '0.85rem',
               fontWeight: 600,
               display: 'inline-flex',
               alignItems: 'center',
               gap: '6px',
-              transition: 'opacity 0.15s ease'
+              boxShadow: '0 2px 8px rgba(5, 173, 152, 0.24)'
             }}
-            onMouseEnter={(e) => (e.target.style.opacity = '0.9')}
-            onMouseLeave={(e) => (e.target.style.opacity = '1')}
           >
-            Start Free Trial
+            Start Free Trial <ArrowRight size={14} />
           </Link>
 
           <button
             onClick={() => setMobileOpen(!mobileOpen)}
             aria-label="Toggle navigation menu"
             style={{
-              background: 'transparent',
-              border: '1px solid var(--line)',
-              borderRadius: '6px',
+              background: '#FFFFFF',
+              border: '1px solid #D0D7DE',
+              borderRadius: '8px',
               padding: '6px',
-              color: 'var(--ink)',
-              display: 'flex',
+              color: '#09090B',
+              display: 'none',
               cursor: 'pointer'
             }}
-            className="mobile-toggle"
+            className="mobile-menu-btn"
           >
             {mobileOpen ? <X size={18} /> : <Menu size={18} />}
           </button>
         </div>
       </div>
 
-      {/* Mobile Drawer */}
       {mobileOpen && (
         <div style={{
-          backgroundColor: 'var(--bg2)',
-          borderBottom: '1px solid var(--line)',
-          padding: '16px 20px',
+          padding: '12px 24px 16px',
+          borderTop: '1px solid #E4E7EC',
+          backgroundColor: '#FFFFFF',
           display: 'flex',
           flexDirection: 'column',
           gap: '12px'
-        }} className="mobile-drawer">
+        }}>
           {navLinks.map((link) => (
             <a
               key={link.label}
               href={link.href}
               onClick={() => setMobileOpen(false)}
-              style={{
-                color: 'var(--ink)',
-                textDecoration: 'none',
-                fontSize: '0.95rem',
-                fontWeight: 500,
-                padding: '6px 0'
-              }}
+              style={{ color: '#09090B', textDecoration: 'none', fontWeight: 500, fontSize: '0.92rem' }}
             >
               {link.label}
             </a>
           ))}
-          <div style={{ borderTop: '1px solid var(--line)', paddingTop: '10px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            <Link
-              href="/sign-up?plan=teams"
-              onClick={() => setMobileOpen(false)}
-              style={{
-                padding: '8px 12px', background: 'var(--ind)', color: '#fff',
-                borderRadius: '6px', textDecoration: 'none', fontWeight: 600, fontSize: '0.9rem', textAlign: 'center'
-              }}
-            >
-              Start Teams Trial ($99)
-            </Link>
-            <Link
-              href="/sign-up?plan=solo"
-              onClick={() => setMobileOpen(false)}
-              style={{
-                padding: '8px 12px', background: 'transparent', border: '1px solid var(--line)', color: 'var(--ink)',
-                borderRadius: '6px', textDecoration: 'none', fontWeight: 600, fontSize: '0.9rem', textAlign: 'center'
-              }}
-            >
-              Start Solo Trial ($29)
-            </Link>
-            <Link
-              href="/sign-in"
-              onClick={() => setMobileOpen(false)}
-              style={{
-                color: 'var(--mute)', textDecoration: 'none', fontSize: '0.85rem', textAlign: 'center', paddingTop: '4px'
-              }}
-            >
-              Already have an account? <span style={{ color: 'var(--ind)', fontWeight: 600 }}>Sign In &rarr;</span>
-            </Link>
-          </div>
         </div>
       )}
-
-      <style jsx>{`
-        @media (min-width: 680px) {
-          .desktop-nav {
-            display: flex !important;
-          }
-          .mobile-toggle {
-            display: none !important;
-          }
-          .mobile-drawer {
-            display: none !important;
-          }
-        }
-      `}</style>
     </header>
   );
 }

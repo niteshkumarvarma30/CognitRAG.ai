@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { Settings, Shield, Cpu, MessageSquare, Database, Key, Check, Copy, CreditCard, Users, ArrowUpRight } from 'lucide-react';
 import { useUser } from '@clerk/nextjs';
 import RazorpayUpgradeModal from '@/components/billing/RazorpayUpgradeModal';
+import { getApiUrl } from '@/lib/api';
 
 export default function SettingsPage() {
   const { user } = useUser();
@@ -30,14 +31,58 @@ export default function SettingsPage() {
     <div className="animate-fade-in" style={{ padding: '1.5rem', maxWidth: '900px', margin: '0 auto', color: 'var(--text-primary)' }}>
       <div style={{ marginBottom: '2rem' }}>
         <h1 style={{ fontSize: '1.75rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-          <Settings size={28} style={{ color: 'var(--primary, #38bdf8)' }} /> Workspace Settings
+          <Settings size={28} style={{ color: 'var(--primary, #38bdf8)' }} /> Manage Subscription &amp; Extension
         </h1>
         <p style={{ color: 'var(--text-secondary, #94a3b8)', marginTop: '4px' }}>
-          Configure your company brain, subscription plan, Slack bot integration, and language models.
+          Manage your plan, install the Cognitrag Chrome Extension, and configure workspace settings.
         </p>
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+        {/* Cognitrag Chrome Extension Strip */}
+        <div style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          gap: '14px',
+          background: 'linear-gradient(135deg, #0d1b22 0%, #102a2a 100%)',
+          border: '1px solid #234b4a',
+          borderRadius: '14px',
+          padding: '16px 20px',
+        }}>
+          <div style={{ maxWidth: '560px' }}>
+            <div style={{ fontSize: '0.96rem', fontWeight: 700, color: '#f8fafc', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              🧩 Cognitrag Chrome Extension
+              <span style={{ fontSize: '0.66rem', fontWeight: 700, color: '#5eead4', background: 'rgba(5,173,152,0.18)', border: '1px solid rgba(5,173,152,0.4)', padding: '2px 7px', borderRadius: '999px' }}>
+                Manifest V3
+              </span>
+            </div>
+            <p style={{ margin: '4px 0 0', fontSize: '0.82rem', color: '#94a3b8', lineHeight: 1.45 }}>
+              {activePlan === 'teams'
+                ? 'After connecting the 4 apps, your team members only need to install the Chrome Extension and sign in with their work email — no OAuth setup required.'
+                : 'After connecting your 4 apps, open the Cognitrag Side Panel in Chrome with the same email, tap Mic, and ask in English or Hinglish.'}
+            </p>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            <a
+              href="/downloads/cognitrag-chrome-extension.zip"
+              download="cognitrag-chrome-extension.zip"
+              onClick={() => { fetch(`${getApiUrl()}/api/v1/analytics/extension-download`, { method: 'POST', keepalive: true }).catch(() => {}); }}
+              style={{
+                background: '#05AD98',
+                color: '#FFFFFF',
+                textDecoration: 'none',
+                borderRadius: '8px',
+                padding: '8px 14px',
+                fontSize: '0.8rem',
+                fontWeight: 700,
+              }}
+            >
+              Download Extension (.zip)
+            </a>
+          </div>
+        </div>
         {/* Active Plan & Subscription Tier */}
         <div style={{
           background: 'rgba(255, 255, 255, 0.03)',
@@ -48,7 +93,7 @@ export default function SettingsPage() {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
             <h2 style={{ fontSize: '1.1rem', fontWeight: 600, margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
               <CreditCard size={18} style={{ color: activePlan === 'teams' ? '#818cf8' : '#10b981' }} /> 
-              Subscription Tier: {activePlan === 'teams' ? 'Teams Plan ($99/mo)' : 'Solo Plan ($29/mo)'}
+              Subscription Tier: {activePlan === 'teams' ? 'Teams Plan ($19/mo)' : 'Solo Plan ($4/mo)'}
             </h2>
             <span style={{
               fontSize: '0.75rem',
@@ -75,10 +120,10 @@ export default function SettingsPage() {
             <div style={{ padding: '12px', borderRadius: '8px', background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.06)' }}>
               <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>User Seats & Collaboration</div>
               <div style={{ fontSize: '1.25rem', fontWeight: 700, color: '#f8fafc', marginTop: '4px' }}>
-                {activePlan === 'teams' ? '5 Included Seats' : '1 Seat (Personal)'}
+                {activePlan === 'teams' ? '10 Included Seats' : '1 Seat (Personal)'}
               </div>
               <div style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '2px' }}>
-                {activePlan === 'teams' ? '+$15/extra seat &bull; RBAC enabled' : 'Single user workspace'}
+                {activePlan === 'teams' ? 'Up to 10 team members' : 'Single user workspace'}
               </div>
             </div>
           </div>
@@ -104,48 +149,6 @@ export default function SettingsPage() {
             </button>
           </div>
         </div>
-        {/* Workspace Identity */}
-        <div style={{
-          background: 'rgba(255, 255, 255, 0.03)',
-          border: '1px solid rgba(255, 255, 255, 0.08)',
-          borderRadius: '12px',
-          padding: '20px'
-        }}>
-          <h2 style={{ fontSize: '1.1rem', fontWeight: 600, marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Database size={18} style={{ color: '#38bdf8' }} /> Workspace Identity
-          </h2>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-            <div>
-              <label style={{ fontSize: '0.8125rem', color: '#94a3b8', display: 'block', marginBottom: '4px' }}>
-                Active Tenant ID (PostgreSQL RLS Scope)
-              </label>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <input
-                  readOnly
-                  value={tenantId}
-                  style={{
-                    flex: 1, padding: '8px 12px', borderRadius: '8px',
-                    background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)',
-                    color: '#f8fafc', fontFamily: 'monospace', fontSize: '0.875rem'
-                  }}
-                />
-                <button
-                  onClick={copyTenantId}
-                  style={{
-                    padding: '8px 14px', borderRadius: '8px',
-                    background: copied ? '#10b981' : 'rgba(255,255,255,0.08)',
-                    color: '#fff', border: 'none', cursor: 'pointer',
-                    display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.8125rem'
-                  }}
-                >
-                  {copied ? <Check size={14} /> : <Copy size={14} />}
-                  {copied ? 'Copied' : 'Copy'}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-
         {/* Multilingual & Embedding Engine */}
         <div style={{
           background: 'rgba(255, 255, 255, 0.03)',
@@ -169,32 +172,6 @@ export default function SettingsPage() {
               onChange={(e) => setSarvamEnabled(e.target.checked)}
               style={{ width: '18px', height: '18px', cursor: 'pointer' }}
             />
-          </div>
-        </div>
-
-        {/* Slack Bot Integration */}
-        <div style={{
-          background: 'rgba(255, 255, 255, 0.03)',
-          border: '1px solid rgba(255, 255, 255, 0.08)',
-          borderRadius: '12px',
-          padding: '20px'
-        }}>
-          <h2 style={{ fontSize: '1.1rem', fontWeight: 600, marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <MessageSquare size={18} style={{ color: '#ec4899' }} /> Slack App Configuration
-          </h2>
-          <p style={{ fontSize: '0.875rem', color: '#94a3b8', lineHeight: 1.5, marginBottom: '12px' }}>
-            CognitRAG bot responds to <code>/ask</code> queries directly in your team's Slack channels.
-          </p>
-          <div style={{ display: 'flex', gap: '10px' }}>
-            <a
-              href="/integrations"
-              style={{
-                padding: '8px 16px', borderRadius: '8px', background: '#4a154b',
-                color: '#fff', textDecoration: 'none', fontWeight: 600, fontSize: '0.8125rem'
-              }}
-            >
-              Manage Slack Channels →
-            </a>
           </div>
         </div>
 

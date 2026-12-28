@@ -1,5 +1,5 @@
 """
-CognitRAG v5 — Central configuration.
+Cognitrag v5 — Central configuration.
 
 All environment variables are loaded HERE and nowhere else.
 Import from this module; never call os.environ or dotenv in other files.

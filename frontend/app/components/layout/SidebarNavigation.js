@@ -20,10 +20,10 @@ const SidebarNavigation = () => {
         <Brain size={32} style={{ color: 'var(--accent)', filter: 'drop-shadow(0 0 8px var(--accent-glow))', flexShrink: 0 }} />
         <div>
           <h2 style={{ fontSize: '1.2rem', fontWeight: 800, letterSpacing: '-0.03em' }} className="text-gradient">
-            CognitRAG.ai
+            Cognitrag
           </h2>
           <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-            Company Brain
+            Workspace
           </span>
         </div>
       </div>
@@ -39,12 +39,9 @@ const SidebarNavigation = () => {
         </Link>
       </div>
 
-      {/* Ask Brain */}
+      {/* Workspace Knowledge */}
       <div className="nav-section">
-        <div className="nav-label">Intelligence</div>
-        <Link href="/ask" className={`nav-link ${isActive('/ask')}`}>
-          <MessageSquare size={17} /> Ask Brain
-        </Link>
+        <div className="nav-label">Knowledge</div>
         <Link href="/knowledge" className={`nav-link ${isActive('/knowledge')}`}>
           <Database size={17} /> Knowledge Library
         </Link>

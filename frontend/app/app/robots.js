@@ -5,6 +5,6 @@ export default function robots() {
       allow: '/',
       disallow: ['/app/', '/api/']
     },
-    sitemap: 'https://cognitrag.ai/sitemap.xml',
+    sitemap: 'https://cognitrag.com/sitemap.xml',
   }
 }

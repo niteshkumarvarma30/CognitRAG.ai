@@ -1,5 +1,5 @@
 """
-CognitRAG v2 — Ingestion Pipeline
+Cognitrag v2 — Ingestion Pipeline
 Language-aware ingestion with:
 - Confidence-tiered Neo4j graph edges (§3.3)
 - Claim-level chunk source reference (§3.2)

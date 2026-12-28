@@ -1,5 +1,5 @@
 """
-CognitRAG v2 — Ingestion Parser
+Cognitrag v2 — Ingestion Parser
 Parses various document types into normalized text.
 Removed financial text cleaner (SEC-specific, not in scope).
 """

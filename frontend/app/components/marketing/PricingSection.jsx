@@ -7,16 +7,16 @@ export default function PricingSection({ onOpenEarlyAccess }) {
     {
       name: 'Solo',
       badge: 'Individual',
-      price: '$29',
+      price: '$4',
       period: '/ month',
-      desc: 'For solo founders, tech leads, and developers indexing their workspace knowledge.',
+      desc: 'For individual founders & engineers connecting their own Slack, Jira, Notion & GitHub.',
       features: [
         '1 User Seat',
         '2,500 verified queries / month',
         'Connect Slack, GitHub, Jira & Notion',
-        'Hinglish & English query understanding',
-        'Claim-level citation receipts with deep links',
-        'Standard email support'
+        'Voice AI Chrome Extension Side Panel',
+        'Auto-sync from Slack, Jira, Notion & GitHub',
+        'Hinglish & English + clickable citations'
       ],
       ctaText: 'Start Solo Trial',
       href: '/sign-up?plan=solo',
@@ -26,16 +26,16 @@ export default function PricingSection({ onOpenEarlyAccess }) {
     {
       name: 'Teams',
       badge: 'Most Popular',
-      price: '$99',
+      price: '$19',
       period: '/ month',
-      desc: 'For growing engineering and product teams requiring org-wide knowledge governance.',
+      desc: 'For engineering and product teams who want shared memory & Voice AI right inside Chrome.',
       features: [
-        '5 User Seats included (+$15/extra seat)',
+        '10 User Seats included',
         '15,000 verified queries / month',
         'Everything in Solo plan',
+        'Admin connects 4 apps once for the team',
         'Tenant-isolated database & Neo4j graph',
-        'Role-Based Access Control (RBAC) governance',
-        'Priority Slack & email support'
+        'Fail-closed role & channel permissions'
       ],
       ctaText: 'Start Teams Trial',
       href: '/sign-up?plan=teams',
@@ -47,14 +47,13 @@ export default function PricingSection({ onOpenEarlyAccess }) {
       badge: 'Custom',
       price: 'Contact Us',
       period: '',
-      desc: 'For organizations needing custom VPC isolation, custom SLAs, and enterprise compliance.',
+      desc: 'For larger teams needing custom seat counts, custom query limits, and hands-on onboarding.',
       features: [
-        'Unlimited seats & custom query limits',
-        'Dedicated GCP VPC & private deployment',
-        'Custom SSO (Okta, Azure AD, Google)',
-        'Enterprise SLA & 99.9% uptime guarantee',
-        'SOC2 audit assistance & custom DPA',
-        'Dedicated onboarding engineer'
+        'Custom seats & monthly query limits',
+        'All 4 integrations (Slack, GitHub, Jira, Notion)',
+        'Voice AI Chrome Extension for every team',
+        'Custom workspace setup & onboarding',
+        'Dedicated founder/engineering support'
       ],
       ctaText: 'Contact for Demo',
       href: null,
@@ -66,44 +65,35 @@ export default function PricingSection({ onOpenEarlyAccess }) {
 
   return (
     <section id="plans" style={{
-      padding: '72px 0',
-      backgroundColor: 'var(--bg)'
+      padding: '48px 0',
+      backgroundColor: 'transparent'
     }}>
       <div className="landing-container">
-        <div style={{ textAlign: 'center', marginBottom: '48px' }}>
-          <div style={{
-            fontSize: '0.8rem',
-            fontWeight: 600,
-            textTransform: 'uppercase',
-            color: 'var(--ind)',
-            letterSpacing: '0.04em',
-            marginBottom: '8px'
-          }}>
-            Transparent Pricing
-          </div>
-          <h2 className="font-serif-headline" style={{
-            fontSize: 'clamp(1.8rem, 3.5vw, 2.5rem)',
+        <div style={{ textAlign: 'center', marginBottom: '28px' }}>
+          <h2 style={{
+            fontSize: 'clamp(1.6rem, 3vw, 2.2rem)',
             color: 'var(--ink)',
-            margin: '0 0 10px 0',
-            fontWeight: 400
+            margin: '0 0 8px 0',
+            fontWeight: 700,
+            letterSpacing: '-0.03em'
           }}>
             Built for modern engineering teams.
           </h2>
           <p style={{
             color: 'var(--mute)',
-            fontSize: '1rem',
-            maxWidth: '560px',
+            fontSize: '0.92rem',
+            maxWidth: '500px',
             margin: '0 auto'
           }}>
-            Choose the plan that fits your company size. Every plan includes all 4 integrations and full citation receipts.
+            Choose the plan that fits your team. Every plan includes all 4 integrations and full citation receipts.
           </p>
         </div>
 
         <div style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-          gap: '24px',
-          maxWidth: '1100px',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+          gap: '16px',
+          maxWidth: '1040px',
           margin: '0 auto'
         }}>
           {plans.map((plan) => (
@@ -113,10 +103,10 @@ export default function PricingSection({ onOpenEarlyAccess }) {
                 backgroundColor: 'var(--bg2)',
                 border: plan.isPrimary ? '1.5px solid var(--ind)' : '1px solid var(--line)',
                 borderRadius: '12px',
-                padding: '32px 28px',
+                padding: '20px 20px',
                 display: 'flex',
                 flexDirection: 'column',
-                gap: '20px',
+                gap: '12px',
                 position: 'relative'
               }}
             >

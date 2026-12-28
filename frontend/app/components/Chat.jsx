@@ -113,7 +113,7 @@ export default function Chat({ tenantId }) {
     setMessages(prev => [...prev, userMessage]);
     setInput('');
     setIsLoading(true);
-    setWorkflowStatus('Connecting to CognitRAG.ai...');
+    setWorkflowStatus('Connecting to Cognitrag...');
 
     try {
       const response = await fetch(`${getApiBase()}/chat/stream`, {
@@ -203,7 +203,7 @@ export default function Chat({ tenantId }) {
         }
       }
     } catch (e) {
-      setMessages(prev => [...prev, { role: 'assistant', content: 'Sorry, I encountered a network error while connecting to CognitRAG.ai backend.' }]);
+      setMessages(prev => [...prev, { role: 'assistant', content: 'Sorry, I encountered a network error while connecting to Cognitrag backend.' }]);
       setWorkflowStatus('');
     } finally {
       setIsLoading(false);
@@ -236,7 +236,7 @@ export default function Chat({ tenantId }) {
               <Brain size={22} />
             </div>
             <div>
-              <h2 style={{ fontSize: '1.2rem', fontWeight: 650, margin: 0, color: 'var(--text-primary)' }}>CognitRAG Workspace Brain</h2>
+              <h2 style={{ fontSize: '1.2rem', fontWeight: 650, margin: 0, color: 'var(--text-primary)' }}>Cognitrag Workspace Brain</h2>
               <div style={{ fontSize: '0.8125rem', color: 'var(--text-muted)' }}>Workspace ID: {tenantId} • Hybrid GraphRAG + Sarvam Voice Active</div>
             </div>
           </div>
@@ -256,7 +256,7 @@ export default function Chat({ tenantId }) {
               </div>
               <h3 style={{ fontSize: '1.25rem', fontWeight: 650, color: 'var(--text-primary)', marginBottom: 'var(--space-2)' }}>How can I help your team today?</h3>
               <p style={{ fontSize: '0.875rem', marginBottom: 'var(--space-5)', color: 'var(--text-muted)' }}>
-                Ask in English or speak in any Indian language. CognitRAG retrieves verified context from Jira, GitHub, Slack, and Notion.
+                Ask in English or speak in any Indian language. Cognitrag retrieves verified context from Jira, GitHub, Slack, and Notion.
               </p>
               
               {/* Multilingual Voice Quick Starters */}

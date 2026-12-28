@@ -6,8 +6,7 @@ import { ShieldCheck } from 'lucide-react';
 export default function Footer() {
   return (
     <footer style={{
-      borderTop: '1px solid var(--line)',
-      backgroundColor: 'var(--bg)',
+      backgroundColor: 'transparent',
       padding: '48px 0 32px'
     }}>
       <div className="landing-container">
@@ -20,21 +19,9 @@ export default function Footer() {
         }}>
           {/* Brand & Purpose */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--ink)' }}>
-              <div style={{
-                width: '24px',
-                height: '24px',
-                borderRadius: '5px',
-                backgroundColor: 'var(--ind)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: '#FFFFFF'
-              }}>
-                <ShieldCheck size={14} />
-              </div>
-              <span style={{ fontWeight: 700, fontSize: '1.05rem', letterSpacing: '-0.02em' }}>
-                CognitRAG<span style={{ color: 'var(--ind)' }}>.ai</span>
+            <div style={{ display: 'flex', alignItems: 'center', color: 'var(--ink)' }}>
+              <span style={{ fontWeight: 800, fontSize: '1.65rem', letterSpacing: '-0.03em' }}>
+                Cognitrag
               </span>
             </div>
             <p style={{
@@ -62,10 +49,10 @@ export default function Footer() {
             <a href="#demo" style={{ color: 'var(--mute)', textDecoration: 'none', fontSize: '0.86rem' }}>
               Interactive Demo
             </a>
-            <a href="#how-it-works" style={{ color: 'var(--mute)', textDecoration: 'none', fontSize: '0.86rem' }}>
+            <a href="#demo" style={{ color: 'var(--mute)', textDecoration: 'none', fontSize: '0.86rem' }}>
               How It Works
             </a>
-            <a href="#connections" style={{ color: 'var(--mute)', textDecoration: 'none', fontSize: '0.86rem' }}>
+            <a href="#demo" style={{ color: 'var(--mute)', textDecoration: 'none', fontSize: '0.86rem' }}>
               Connected Tools
             </a>
             <a href="#privacy" style={{ color: 'var(--mute)', textDecoration: 'none', fontSize: '0.86rem' }}>
@@ -112,15 +99,15 @@ export default function Footer() {
             <p style={{ fontSize: '0.82rem', color: 'var(--mute)', margin: 0, lineHeight: 1.5 }}>
               For custom deployments, technical inquiries, or enterprise support:
             </p>
-            <a 
-              href="mailto:niteshkumarvarma@cognitrag.com" 
-              style={{ 
-                color: 'var(--ind)', 
-                textDecoration: 'none', 
-                fontSize: '0.86rem', 
+            <a
+              href="mailto:niteshkumarvarma@cognitrag.com"
+              style={{
+                color: 'var(--ind)',
+                textDecoration: 'none',
+                fontSize: '0.86rem',
                 fontWeight: 600,
                 marginTop: '4px',
-                wordBreak: 'break-all'
+                whiteSpace: 'nowrap'
               }}
             >
               ✉️ niteshkumarvarma@cognitrag.com
@@ -139,8 +126,25 @@ export default function Footer() {
           fontSize: '0.8rem',
           color: 'var(--mute)'
         }}>
-          <span>&copy; {new Date().getFullYear()} CognitRAG.ai. All rights reserved.</span>
-          <span>Engineered for privacy and precision.</span>
+          <span>&copy; {new Date().getFullYear()} Cognitrag. All rights reserved.</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+            <span>Engineered for privacy and precision.</span>
+            <Link
+              href="/sign-in?role=founder"
+              style={{
+                color: 'var(--mute)',
+                textDecoration: 'none',
+                fontSize: '0.78rem',
+                fontWeight: 600,
+                padding: '4px 10px',
+                borderRadius: '6px',
+                border: '1px solid var(--line)',
+                background: 'rgba(255,255,255,0.6)'
+              }}
+            >
+              Founder / Admin Sign In
+            </Link>
+          </div>
         </div>
       </div>
     </footer>

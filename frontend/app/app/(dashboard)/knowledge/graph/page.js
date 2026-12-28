@@ -445,27 +445,6 @@ export default function GraphExplorer() {
               <RotateCcw size={13} />
               Reset
             </button>
-
-            <Link
-              href="/ask"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 5,
-                padding: '6px 14px',
-                background: 'linear-gradient(135deg, #4F46E5, #6366F1)',
-                border: '1px solid rgba(79, 70, 229, 0.3)',
-                borderRadius: 8,
-                color: '#FFFFFF',
-                fontSize: '0.75rem',
-                fontWeight: 650,
-                textDecoration: 'none',
-                boxShadow: '0 2px 10px rgba(79, 70, 229, 0.25)'
-              }}
-            >
-              <MessageSquare size={13} />
-              Ask Brain
-            </Link>
           </div>
         </div>
 
@@ -793,30 +772,6 @@ export default function GraphExplorer() {
               </div>
             )}
           </div>
-
-          {/* Query Brain Action */}
-          <Link
-            href={`/ask?q=${encodeURIComponent('Explain the entity ' + (selectedNode.label || '') + ' and its relationships.')}`}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 6,
-              padding: '8px 12px',
-              background: 'linear-gradient(135deg, #4F46E5, #6366F1)',
-              borderRadius: 8,
-              color: '#FFFFFF',
-              fontSize: '0.75rem',
-              fontWeight: 650,
-              textDecoration: 'none',
-              textAlign: 'center',
-              marginTop: 6,
-              boxShadow: '0 2px 8px rgba(79, 70, 229, 0.25)'
-            }}
-          >
-            <MessageSquare size={13} />
-            Ask Brain About This Entity
-          </Link>
         </div>
       )}
     </div>

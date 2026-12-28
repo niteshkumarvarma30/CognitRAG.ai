@@ -98,7 +98,7 @@ export default function RazorpayUpgradeModal({
         key: orderData.key_id || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || '',
         amount: orderData.amount,
         currency: orderData.currency || 'INR',
-        name: 'CognitRAG',
+        name: 'Cognitrag',
         description: `Upgrade to ${orderData.plan_name || selectedPlan.toUpperCase()}`,
         order_id: orderData.order_id,
         prefill: {

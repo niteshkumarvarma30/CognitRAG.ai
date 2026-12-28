@@ -5,41 +5,30 @@ import { ChevronDown } from 'lucide-react';
 export default function FAQSection() {
   const faqs = [
     {
-      q: 'How does CognitRAG protect permissions from our existing tools?',
-      a: 'CognitRAG strictly enforces user-level permissions at retrieval time. For Slack and GitHub, access mirrors your account’s channel and repository memberships. For Jira and Notion, workspace admins set audience visibility rules. If an answer draws from a restricted source, the source is withheld and only counted.'
+      q: 'How does Cognitrag protect permissions from our existing tools?',
+      a: 'Cognitrag strictly enforces user-level permissions at retrieval time. For Slack and GitHub, access mirrors your account’s channel and repository memberships. For Jira and Notion, workspace admins set audience visibility rules. If an answer draws from a restricted source, the source is withheld and only counted.'
     },
     {
-      q: 'Does CognitRAG train on our company data?',
+      q: 'Does Cognitrag train on our company data?',
       a: 'No. Your code, issue tickets, pull requests, and chat logs are processed exclusively within your tenant namespace for indexing and retrieval. We never train public foundation models on your workspace data.'
     },
     {
       q: 'Can our team ask questions in Hinglish?',
-      a: 'Yes. Indian engineering teams frequently communicate in mixed Hindi and English (e.g. “staging pe 401 error kyu aa raha hai?”). CognitRAG is evaluated on code-switching technical phrasing to find the right PRs and tickets.'
+      a: 'Yes. Indian engineering teams frequently communicate in mixed Hindi and English (e.g. “staging pe 401 error kyu aa raha hai?”). Cognitrag is evaluated on code-switching technical phrasing to find the right PRs and tickets.'
     },
     {
       q: 'How is a conflict detected between two documents?',
-      a: 'When two sources contradict each other—such as an outdated Notion PRD specifying local .env files versus a merged GitHub PR using AWS Secrets Manager—CognitRAG flags the older document with an amber conflict chip rather than blending outdated notes as truth.'
+      a: 'When two sources contradict each other—such as an outdated Notion PRD specifying local .env files versus a merged GitHub PR using AWS Secrets Manager—Cognitrag flags the older document with an amber conflict chip rather than blending outdated notes as truth.'
     }
   ];
 
   return (
     <section id="faq" style={{
       padding: '64px 0',
-      backgroundColor: 'var(--bg2)',
-      borderTop: '1px solid var(--line)'
+      backgroundColor: 'transparent'
     }}>
       <div className="landing-container">
         <div style={{ textAlign: 'center', marginBottom: '40px' }}>
-          <div style={{
-            fontSize: '0.8rem',
-            fontWeight: 600,
-            textTransform: 'uppercase',
-            color: 'var(--ind)',
-            letterSpacing: '0.04em',
-            marginBottom: '8px'
-          }}>
-            Questions
-          </div>
           <h2 className="font-serif-headline" style={{
             fontSize: 'clamp(1.8rem, 3.5vw, 2.5rem)',
             color: 'var(--ink)',
@@ -59,7 +48,7 @@ export default function FAQSection() {
         </div>
 
         <div style={{
-          maxWidth: '740px',
+          maxWidth: '980px',
           margin: '0 auto',
           display: 'flex',
           flexDirection: 'column',

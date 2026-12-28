@@ -1,0 +1,84 @@
+name: CognitRAG CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      deploy_target:
+        description: "Optional deploy target (none, backend, frontend, both)"
+        required: false
+        default: "none"
+        type: choice
+        options:
+          - none
+          - backend
+          - frontend
+          - both
+
+jobs:
+  backend-ci:
+    name: Backend Syntax & Import Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile Python source files
+        run: python -m compileall -q src
+
+  frontend-ci:
+    name: Frontend Build Check
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend/app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: frontend/app/package-lock.json
+      - run: npm ci
+      - name: Build Next.js (prod endpoint injected via env)
+        env:
+          NEXT_PUBLIC_API_URL: ${{ vars.CLOUDRUN_BACKEND_URL || 'https://cognitrag-backend-1082948521029.us-central1.run.app' }}
+          BACKEND_INTERNAL_URL: ${{ vars.CLOUDRUN_BACKEND_URL || 'https://cognitrag-backend-1082948521029.us-central1.run.app' }}
+          NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY }}
+        run: npm run build
+
+  deploy-cloudrun:
+    name: Deploy to Google Cloud Run (Manual Trigger Only)
+    if: github.event_name == 'workflow_dispatch' && github.event.inputs.deploy_target != 'none'
+    needs: [backend-ci, frontend-ci]
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Deploy Backend
+        if: github.event.inputs.deploy_target == 'backend' || github.event.inputs.deploy_target == 'both'
+        run: |
+          gcloud run deploy cognitrag-backend \
+            --source . \
+            --project "${{ secrets.GCP_PROJECT_ID }}" \
+            --region "${{ vars.GCP_REGION || 'us-central1' }}" \
+            --allow-unauthenticated
+
+      - name: Deploy Frontend
+        if: github.event.inputs.deploy_target == 'frontend' || github.event.inputs.deploy_target == 'both'
+        run: |
+          gcloud run deploy cognitrag-frontend \
+            --source frontend/app \
+            --project "${{ secrets.GCP_PROJECT_ID }}" \
+            --region "${{ vars.GCP_REGION || 'us-central1' }}" \
+            --set-env-vars "BACKEND_INTERNAL_URL=${{ vars.CLOUDRUN_BACKEND_URL }}" \
+            --allow-unauthenticated

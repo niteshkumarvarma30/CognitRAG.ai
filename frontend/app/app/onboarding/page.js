@@ -37,14 +37,14 @@ export default function OnboardingPage() {
             <span style={{ fontSize: '0.8125rem', fontWeight: 600, color: '#38bdf8' }}>Step {step} of 3</span>
           </div>
           <h1 style={{ fontSize: '1.875rem', fontWeight: 700, marginBottom: '8px' }}>
-            {step === 1 && 'Install CognitRAG in Slack'}
+            {step === 1 && 'Install Cognitrag in Slack'}
             {step === 2 && 'Connect Your Data Sources'}
             {step === 3 && "You're All Set!"}
           </h1>
           <p style={{ color: '#94a3b8', fontSize: '0.9375rem' }}>
             {step === 1 && 'Your team talks in Slack — install the bot so anyone can ask questions.'}
-            {step === 2 && 'CognitRAG indexes your documents and cross-links code, tickets, and docs.'}
-            {step === 3 && 'Your company brain is ready to answer questions with claim-level proof.'}
+            {step === 2 && 'Cognitrag indexes your documents and cross-links code, tickets, and docs.'}
+            {step === 3 && 'Your Cognitrag workspace is ready to answer questions with claim-level proof.'}
           </p>
         </div>
 
@@ -66,7 +66,7 @@ export default function OnboardingPage() {
               💬
             </div>
 
-            <h3 style={{ fontSize: '1.125rem', fontWeight: 600, marginBottom: '8px' }}>Add CognitRAG Bot to Slack</h3>
+            <h3 style={{ fontSize: '1.125rem', fontWeight: 600, marginBottom: '8px' }}>Add Cognitrag Bot to Slack</h3>
             <p style={{ fontSize: '0.875rem', color: '#94a3b8', marginBottom: '24px', lineHeight: 1.5 }}>
               Enables <code>/ask</code> slash command and thread summaries in your team channels.
             </p>
@@ -189,9 +189,9 @@ export default function OnboardingPage() {
               <CheckCircle2 size={36} />
             </div>
 
-            <h3 style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: '8px' }}>CognitRAG is Ready!</h3>
+            <h3 style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: '8px' }}>Cognitrag is Ready!</h3>
             <p style={{ fontSize: '0.9375rem', color: '#94a3b8', marginBottom: '28px', lineHeight: 1.6 }}>
-              Your company brain is live. You can ask questions in English or Hinglish on the web dashboard or directly in Slack.
+              Your Cognitrag workspace is live. You can ask questions in English or Hinglish on the web dashboard or directly in Slack.
             </p>
 
             <Link

@@ -92,7 +92,7 @@ export default function AudienceEditor({
             }`}
           >
             <div className="font-semibold text-xs mb-0.5">Admin-Set</div>
-            <div className="text-[11px] text-zinc-400">Manually specified in CognitRAG</div>
+            <div className="text-[11px] text-zinc-400">Manually specified in Cognitrag</div>
           </button>
         </div>
       </div>

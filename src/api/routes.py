@@ -1,4 +1,4 @@
-from fastapi import APIRouter, UploadFile, File, Form, BackgroundTasks, HTTPException, Request
+from fastapi import APIRouter, UploadFile, File, Form, BackgroundTasks, HTTPException, Request, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel
 from typing import List, Dict, Any, Optional
 from src.database.supabase_client import supabase_manager
@@ -188,7 +188,6 @@ async def chat_stream_endpoint(request: ChatRequest):
                     if msg.content and meta.get("langgraph_node") == "generate":
                         token = msg.content
                         answer += token
-                        await asyncio.sleep(0.07)  # Add typing effect delay
                         yield f"data: {json.dumps({'token': token})}\n\n"
                         
                 elif mode == "updates":
@@ -230,7 +229,7 @@ async def chat_stream_endpoint(request: ChatRequest):
         # Graph execution finished. Get final answer.
         final_answer = full_state.get("generation", answer)
         if not final_answer or not final_answer.strip():
-            final_answer = answer or "Hello! I am CognitRAG, your Company Brain assistant. How can I help you today?"
+            final_answer = answer or "Hello! I am Cognitrag, your Company Brain assistant. How can I help you today?"
 
         # If no tokens were streamed (e.g. from generate_cached or fast greeting nodes), stream the answer chunks
         if not answer and final_answer:
@@ -943,8 +942,8 @@ async def submit_early_access(request: Request):
                 )
                 payload = {
                     "access_key": web3forms_key,
-                    "subject": "New CognitRAG Early Access Lead",
-                    "from_name": "CognitRAG System",
+                    "subject": "New Cognitrag Early Access Lead",
+                    "from_name": "Cognitrag System",
                     "name": name or "Early Access Lead",
                     "email": email,
                     "message": msg_body
@@ -961,78 +960,300 @@ async def submit_early_access(request: Request):
 
 
 
-@router.post("/api/v1/voice/transcribe")
-async def transcribe_voice(file: UploadFile = File(...), target_language_code: Optional[str] = "en-IN"):
+class VoiceQueryRequest(BaseModel):
+    tenant_id: str
+    user_id: Optional[str] = "voice_user"
+    message: str
+    user_permissions: Optional[List[str]] = ["public"]
+    use_rerank_on_low_conf: Optional[bool] = False
+    chat_history: Optional[List[Dict[str, str]]] = []
+    mode: Optional[str] = "voice"
+
+
+@router.post("/api/v1/voice/query")
+async def voice_query_stream_endpoint(request: VoiceQueryRequest, http_request: Request):
     """
-    Transcribes audio in any Indian language (Hindi, Tamil, Telugu, Bengali, Kannada, 
-    Marathi, Gujarati, Malayalam, Odia, Punjabi) or English using Sarvam AI Saaras STT
-    and returns the translated English text for the Company Brain retrieval pipeline.
+    Low-latency Voice AI SSE endpoint for Chrome Extension / real-time voice clients.
+    Skips route_query & graph_decision LLMs, runs lexical/graph arms in parallel,
+    and streams tokens + first_sentence + citations + latency metrics via Groq.
+
+    Security: When an Authorization Bearer token is present (or ENV=production),
+    client-sent `user_permissions` is ignored and resolved server-side from Supabase.
     """
-    sarvam_key = os.environ.get("SARVAM_API_KEY")
-    if not sarvam_key:
-        raise HTTPException(status_code=500, detail="SARVAM_API_KEY not configured in .env")
-        
-    audio_bytes = await file.read()
-    
-    # Sarvam Speech-to-Text translate / transcribe endpoint
-    url = "https://api.sarvam.ai/speech-to-text-translate"
-    headers = {"api-subscription-key": sarvam_key}
-    
+    from src.retrieval.voice_fast_path import run_voice_fast_path_stream
+    from src.security.acl_resolver import resolve_request_permissions
+
     try:
-        filename = file.filename or 'audio.wav'
-        # Default content type if missing
-        content_type = file.content_type or 'audio/wav'
-        if 'webm' in filename.lower() or 'webm' in content_type.lower():
-            content_type = 'audio/webm'
-        elif 'wav' in filename.lower():
-            content_type = 'audio/wav'
+        uuid.UUID(request.tenant_id)
+        uuid_tenant = request.tenant_id
+    except ValueError:
+        uuid_tenant = get_tenant_uuid(request.tenant_id)
 
-        files = {
-            'file': (filename, audio_bytes, content_type)
-        }
-        
-        data = {
-            'model': 'saaras:v3',
-            'prompt': 'Translate and transcribe spoken Indic language into clean English text.'
-        }
+    resolved_user_id, effective_permissions, acl_source = resolve_request_permissions(
+        request=http_request,
+        tenant_id=uuid_tenant,
+        fallback_permissions=request.user_permissions,
+    )
+    effective_user_id = resolved_user_id if acl_source == "server_acl" else (request.user_id or resolved_user_id)
 
-        resp = requests.post(url, headers=headers, files=files, data=data, timeout=30)
-        if resp.status_code == 200:
-            res_json = resp.json()
-            transcript = res_json.get("transcript", "")
-            detected_lang = res_json.get("language_code", "unknown")
-            return {
-                "transcript": transcript,
-                "detected_language": detected_lang,
-                "status": "success"
-            }
-        else:
-            print(f"[Sarvam STT Translate Error] Status: {resp.status_code}, Body: {resp.text}")
-            # Fallback to standard speech-to-text
-            fallback_url = "https://api.sarvam.ai/speech-to-text"
-            fb_resp = requests.post(fallback_url, headers=headers, files=files, data={'model': 'saarika:v2.5'}, timeout=30)
-            if fb_resp.status_code == 200:
-                fb_json = fb_resp.json()
-                return {
-                    "transcript": fb_json.get("transcript", ""),
-                    "detected_language": fb_json.get("language_code", "unknown"),
-                    "status": "success"
-                }
-            print(f"[Sarvam Fallback Error] Status: {fb_resp.status_code}, Body: {fb_resp.text}")
-            return {
-                "transcript": "",
-                "detected_language": "unknown",
-                "status": "partial",
-                "message": "No clear speech detected. Please speak louder."
-            }
+    # Phase 2 Sliding-Window Rate Limiter (protects shared quotas from noisy neighbors)
+    from src.scaling.cache_and_limits import rate_limiter
+    allowed, limit_msg = rate_limiter.allow(uuid_tenant, effective_user_id)
+    if not allowed:
+        raise HTTPException(status_code=429, detail=limit_msg)
+
+    def event_gen():
+        answer_parts: List[str] = []
+        final_citations: List[Dict[str, Any]] = []
+        for evt in run_voice_fast_path_stream(
+            tenant_id=uuid_tenant,
+            query=request.message,
+            user_id=effective_user_id,
+            user_permissions=effective_permissions,
+            use_rerank_on_low_conf=bool(request.use_rerank_on_low_conf),
+            chat_history=request.chat_history or [],
+        ):
+            if evt.get("event") == "token" and evt.get("token"):
+                answer_parts.append(str(evt.get("token")))
+            elif evt.get("event") == "done":
+                final_answer = str(evt.get("answer") or "".join(answer_parts)).strip()
+                final_citations = evt.get("citations") or []
+                metrics = evt.get("metrics") or {}
+                _record_latency_event(
+                    stage="rag",
+                    user_id=effective_user_id,
+                    duration_ms=metrics.get("total_ms") or metrics.get("ttfs_ms") or 0,
+                    meta={
+                        "ttft_ms": metrics.get("ttft_ms"),
+                        "ttfs_ms": metrics.get("ttfs_ms"),
+                        "total_ms": metrics.get("total_ms"),
+                        "translate_ms": metrics.get("translate_ms"),
+                        "retrieve_ms": metrics.get("retrieve_ms"),
+                        "gen_ms": metrics.get("gen_ms"),
+                        "arm_timings": metrics.get("arm_timings"),
+                        "model": metrics.get("model"),
+                        "query": (request.message or "")[:80],
+                        "mode": request.mode or "voice",
+                    },
+                )
+                _record_conversation_turn(
+                    tenant_id=uuid_tenant,
+                    user_id=effective_user_id,
+                    query=request.message,
+                    answer=final_answer,
+                    citations=final_citations,
+                    mode=request.mode or "voice",
+                )
+            yield f"data: {json.dumps(evt)}\n\n"
+
+    return StreamingResponse(event_gen(), media_type="text/event-stream")
+
+
+class VoiceTTSRequest(BaseModel):
+    text: str
+    language: Optional[str] = "en"
+
+
+@router.get("/api/v1/voice/status")
+async def voice_status_endpoint():
+    """Returns configured primary/fallback Voice AI providers (no secrets)."""
+    from src.voice.voice_service import get_voice_provider_status
+    return get_voice_provider_status()
+
+
+@router.websocket("/api/v1/voice/stt/ws")
+async def voice_stt_websocket_endpoint(ws: WebSocket):
+    """
+    Phase 1 Streaming STT Bridge (mirrors Saanjh's real-time Deepgram Nova-3 WebSocket):
+    - Browser streams 16kHz linear16 PCM audio chunks live while the user speaks.
+    - Deepgram Nova-3 performs neural endpointing (350ms) and streams transcripts in real time.
+    - Zero hardcoded tenant keywords (100% multi-tenant safe).
+    """
+    import asyncio
+    import time as _time
+    import websockets
+
+    await ws.accept()
+    dg_key = os.environ.get("DEEPGRAM_API_KEY", "").strip().strip('"').strip("'")
+    if not dg_key:
+        await ws.send_json({"type": "error", "detail": "DEEPGRAM_API_KEY not configured"})
+        await ws.close(code=1011)
+        return
+
+    dg_url = (
+        "wss://api.deepgram.com/v1/listen"
+        "?model=nova-3"
+        "&language=multi"
+        "&smart_format=true"
+        "&punctuate=true"
+        "&interim_results=true"
+        "&endpointing=250"
+        "&utterance_end_ms=1000"
+        "&encoding=linear16"
+        "&sample_rate=16000"
+        "&channels=1"
+    )
+
+    utterance_parts: List[str] = []
+    speech_started_at: Optional[float] = None
+    last_audio_at: float = _time.perf_counter()
+
+    try:
+        async with websockets.connect(
+            dg_url,
+            additional_headers={"Authorization": f"Token {dg_key}"},
+            ping_interval=10,
+            ping_timeout=10,
+        ) as dg_ws:
+            logger.warning("[STT WS] Connected to Deepgram Nova-3 live stream")
+
+            async def _client_to_dg():
+                nonlocal last_audio_at
+                try:
+                    while True:
+                        msg = await ws.receive()
+                        if msg.get("type") == "websocket.disconnect":
+                            logger.warning("[STT WS] Client disconnected")
+                            break
+                        raw = msg.get("bytes")
+                        if raw:
+                            last_audio_at = _time.perf_counter()
+                            await dg_ws.send(raw)
+                        elif msg.get("text"):
+                            try:
+                                ctrl = json.loads(msg["text"])
+                                if ctrl.get("type") == "finalize":
+                                    await dg_ws.send(json.dumps({"type": "Finalize"}))
+                                elif ctrl.get("type") == "close":
+                                    await dg_ws.send(json.dumps({"type": "CloseStream"}))
+                                    break
+                            except Exception:
+                                pass
+                except WebSocketDisconnect:
+                    logger.warning("[STT WS] WebSocketDisconnect from client")
+                except Exception as exc:
+                    logger.warning(f"[STT WS] client_to_dg error: {exc}")
+
+            async def _dg_to_client():
+                nonlocal utterance_parts, speech_started_at
+                try:
+                    async for raw in dg_ws:
+                        data = json.loads(raw)
+                        mtype = data.get("type", "")
+                        if mtype == "Results":
+                            alt = (
+                                data.get("channel", {})
+                                .get("alternatives", [{}])[0]
+                            )
+                            text = (alt.get("transcript") or "").strip()
+                            is_final = bool(data.get("is_final"))
+                            speech_final = bool(data.get("speech_final"))
+                            if text and speech_started_at is None:
+                                speech_started_at = _time.perf_counter()
+                            if is_final and text:
+                                utterance_parts.append(text)
+                            if speech_final and utterance_parts:
+                                full = " ".join(utterance_parts).strip()
+                                utterance_parts = []
+                                speech_started_at = None
+                                finalize_ms = round((_time.perf_counter() - last_audio_at) * 1000)
+                                _record_latency_event(
+                                    stage="stt_ws",
+                                    user_id="voice_stream",
+                                    duration_ms=finalize_ms,
+                                    meta={"provider": "deepgram/nova-3-ws"},
+                                )
+                                await ws.send_json({
+                                    "type": "final",
+                                    "transcript": full,
+                                    "finalize_ms": finalize_ms,
+                                })
+                        elif mtype == "UtteranceEnd" and utterance_parts:
+                            full = " ".join(utterance_parts).strip()
+                            utterance_parts = []
+                            speech_started_at = None
+                            finalize_ms = round((_time.perf_counter() - last_audio_at) * 1000)
+                            _record_latency_event(
+                                stage="stt_ws",
+                                user_id="voice_stream",
+                                duration_ms=finalize_ms,
+                                meta={"provider": "deepgram/nova-3-ws-end"},
+                            )
+                            await ws.send_json({
+                                "type": "final",
+                                "transcript": full,
+                                "finalize_ms": finalize_ms,
+                            })
+                except Exception as exc:
+                    logger.warning(f"[STT WS] dg_to_client error: {exc}")
+
+            t1 = asyncio.create_task(_client_to_dg())
+            t2 = asyncio.create_task(_dg_to_client())
+            done, pending = await asyncio.wait({t1, t2}, return_when=asyncio.FIRST_COMPLETED)
+            for p in pending:
+                p.cancel()
+    except Exception as exc:
+        logger.warning(f"[STT WS] Connect/session error: {exc}")
+        try:
+            await ws.send_json({"type": "error", "detail": str(exc)[:140]})
+        except Exception:
+            pass
+    finally:
+        try:
+            await ws.close()
+        except Exception:
+            pass
+
+
+@router.post("/api/v1/voice/stt")
+async def voice_stt_endpoint(file: UploadFile = File(...)):
+    """Speech-to-Text: Deepgram Nova-3 (multi/Hinglish) primary, Sarvam AI fallback."""
+    from src.voice.voice_service import transcribe_audio_with_fallback
+    import time as _time
+    t0 = _time.perf_counter()
+    audio_bytes = await file.read()
+    result = transcribe_audio_with_fallback(
+        audio_bytes=audio_bytes,
+        content_type=file.content_type or "audio/webm",
+        filename=file.filename or "audio.webm",
+    )
+    elapsed_ms = round((_time.perf_counter() - t0) * 1000)
+    _record_latency_event(
+        stage="stt",
+        user_id="voice_test",
+        duration_ms=elapsed_ms,
+        meta={"provider": result.get("provider") if isinstance(result, dict) else "unknown"},
+    )
+    return result
+
+
+@router.post("/api/v1/voice/tts")
+async def voice_tts_endpoint(request: VoiceTTSRequest):
+    """Text-to-Speech: Cartesia Sonic-3 primary, Sarvam AI Bulbul fallback."""
+    from fastapi.responses import Response
+    from src.voice.voice_service import synthesize_speech_with_fallback
+    try:
+        audio_bytes, media_type, provider, latency_ms = synthesize_speech_with_fallback(
+            text=request.text,
+            language=request.language or "en",
+        )
+        _record_latency_event(
+            stage="tts",
+            user_id="voice_test",
+            duration_ms=latency_ms,
+            meta={"provider": provider},
+        )
+        return Response(
+            content=audio_bytes,
+            media_type=media_type,
+            headers={
+                "X-Voice-Provider": provider,
+                "X-Voice-Latency-Ms": str(latency_ms),
+            },
+        )
     except Exception as e:
-        print(f"Voice Transcription Error: {e}")
-        return {
-            "transcript": "",
-            "detected_language": "unknown",
-            "status": "error",
-            "message": str(e)
-        }
+        raise HTTPException(status_code=502, detail=str(e))
+
 
 # ---------------------------------------------------------------------------
 # REAL-TIME ENTERPRISE WEBHOOKS (GitHub, Slack)
@@ -1179,6 +1400,1232 @@ def get_site_visits():
         except Exception:
             pass
     return {"total_visits": 1482, "today_visits": 74}
+
+
+def _infer_source_from_filename(filename: str, existing_source: Optional[str] = None) -> str:
+    if existing_source and existing_source.strip():
+        return existing_source.strip().lower()
+    lower = (filename or "").lower()
+    if lower.startswith("slack/") or "slack" in lower:
+        return "slack"
+    if lower.startswith("github/") or "github" in lower:
+        return "github"
+    if lower.startswith("jira/") or "jira" in lower:
+        return "jira"
+    if lower.startswith("notion/") or "notion" in lower:
+        return "notion"
+    return "general"
+
+
+def _resolve_uuid_tenant(raw_tid: str) -> str:
+    try:
+        uuid.UUID(raw_tid)
+        return raw_tid
+    except ValueError:
+        return get_tenant_uuid(raw_tid)
+
+
+@router.get("/api/v1/workspace/documents")
+def list_workspace_documents(tenant_id: str):
+    """Returns indexed documents with source app, chunk count, and ACL visibility (public/private)."""
+    from src.database.supabase_client import supabase_manager
+
+    uuid_tid = _resolve_uuid_tenant(tenant_id)
+    sb = supabase_manager.get_admin_client()
+    docs_res = (
+        sb.table("documents")
+        .select("id, filename, source_type, created_at")
+        .eq("tenant_id", uuid_tid)
+        .order("created_at", desc=True)
+        .execute()
+    )
+    docs = docs_res.data or []
+    result = []
+    for d in docs:
+        chunks_res = (
+            sb.table("document_chunks")
+            .select("allowed_entities")
+            .eq("document_id", d["id"])
+            .execute()
+        )
+        chunks = chunks_res.data or []
+        is_private = any(
+            isinstance(c.get("allowed_entities"), list)
+            and "admin" in c.get("allowed_entities")
+            and "public" not in c.get("allowed_entities")
+            for c in chunks
+        )
+        result.append({
+            "id": d["id"],
+            "filename": d.get("filename") or "untitled",
+            "source_type": _infer_source_from_filename(d.get("filename"), d.get("source_type")),
+            "chunk_count": len(chunks),
+            "visibility": "private" if is_private else "public",
+            "created_at": d.get("created_at"),
+        })
+    return {"tenant_id": uuid_tid, "count": len(result), "documents": result}
+
+
+ACCESS_REQUESTS_FILE = "access_requests.json"
+
+
+def _is_default_workspace_name(name: Optional[str]) -> bool:
+    n = (name or "").strip()
+    if not n:
+        return True
+    lower = n.lower()
+    return (
+        lower.startswith("user user_")
+        or lower.startswith("company user_")
+        or lower == "default"
+    )
+
+
+def _read_access_requests() -> List[Dict[str, Any]]:
+    if os.path.exists(ACCESS_REQUESTS_FILE):
+        try:
+            with open(ACCESS_REQUESTS_FILE, "r", encoding="utf-8") as f:
+                data = json.load(f)
+                return data if isinstance(data, list) else []
+        except Exception:
+            pass
+    return []
+
+
+def _write_access_requests(items: List[Dict[str, Any]]) -> None:
+    try:
+        with open(ACCESS_REQUESTS_FILE, "w", encoding="utf-8") as f:
+            json.dump(items, f, indent=2)
+    except Exception:
+        pass
+
+
+def _resolve_pending_requests_for_email(email: str) -> None:
+    cleaned = (email or "").strip().lower()
+    if not cleaned:
+        return
+    items = _read_access_requests()
+    changed = False
+    for it in items:
+        if str(it.get("email") or "").strip().lower() == cleaned and it.get("status") == "pending":
+            it["status"] = "approved"
+            it["resolved_at"] = datetime.utcnow().isoformat()
+            changed = True
+    if changed:
+        _write_access_requests(items)
+
+
+def _get_tenant_workspace_name(sb, tenant_uuid: str) -> Dict[str, Any]:
+    try:
+        t_res = (
+            sb.table("tenants")
+            .select("id, name, plan")
+            .eq("id", tenant_uuid)
+            .limit(1)
+            .execute()
+        )
+        if t_res.data:
+            row = t_res.data[0]
+            raw_name = row.get("name") or ""
+            configured = not _is_default_workspace_name(raw_name)
+            return {
+                "workspace_name": raw_name if configured else "",
+                "raw_name": raw_name,
+                "is_configured": configured,
+                "plan": row.get("plan") or "solo",
+            }
+    except Exception:
+        pass
+    return {"workspace_name": "", "raw_name": "", "is_configured": False, "plan": "solo"}
+
+
+@router.get("/api/v1/workspace/profile")
+def get_workspace_profile(tenant_id: str):
+    """Returns workspace name and whether the user has completed one-time naming."""
+    from src.database.supabase_client import supabase_manager
+
+    uuid_tid = _resolve_uuid_tenant(tenant_id)
+    sb = supabase_manager.get_admin_client()
+    info = _get_tenant_workspace_name(sb, uuid_tid)
+    return {"tenant_id": uuid_tid, **info}
+
+
+class WorkspaceProfileUpdateRequest(BaseModel):
+    tenant_id: str
+    workspace_name: str
+    plan: Optional[str] = None
+
+
+@router.post("/api/v1/workspace/profile")
+def update_workspace_profile(payload: WorkspaceProfileUpdateRequest):
+    """Sets the workspace name once for Solo or Team Admin users."""
+    from src.database.supabase_client import supabase_manager
+
+    name = (payload.workspace_name or "").strip()
+    if len(name) < 2:
+        raise HTTPException(status_code=400, detail="Workspace name must be at least 2 characters.")
+    if len(name) > 80:
+        raise HTTPException(status_code=400, detail="Workspace name must be 80 characters or fewer.")
+
+    uuid_tid = _resolve_uuid_tenant(payload.tenant_id)
+    sb = supabase_manager.get_admin_client()
+
+    existing = sb.table("tenants").select("id, plan").eq("id", uuid_tid).limit(1).execute()
+    if existing.data:
+        upd = {"name": name}
+        if payload.plan in {"solo", "teams"}:
+            upd["plan"] = payload.plan
+        sb.table("tenants").update(upd).eq("id", uuid_tid).execute()
+    else:
+        row = {"id": uuid_tid, "name": name}
+        if payload.plan in {"solo", "teams"}:
+            row["plan"] = payload.plan
+        sb.table("tenants").upsert(row).execute()
+
+    return {"status": "saved", "tenant_id": uuid_tid, "workspace_name": name, "is_configured": True}
+
+
+@router.get("/api/v1/workspace/members")
+def list_workspace_members_and_activity(tenant_id: str):
+    """Returns workspace members plus recent query activity for Team Admin tracking."""
+    from src.database.supabase_client import supabase_manager
+
+    uuid_tid = _resolve_uuid_tenant(tenant_id)
+    sb = supabase_manager.get_admin_client()
+    profile = _get_tenant_workspace_name(sb, uuid_tid)
+
+    members_res = (
+        sb.table("workspace_members")
+        .select("id, user_id, role, added_by, added_at")
+        .eq("tenant_id", uuid_tid)
+        .order("added_at", desc=True)
+        .execute()
+    )
+    members = members_res.data or []
+
+    # Aggregate query activity if available
+    activity_map: Dict[str, Dict[str, Any]] = {}
+    try:
+        logs_res = (
+            sb.table("query_logs")
+            .select("user_id, created_at")
+            .eq("tenant_id", uuid_tid)
+            .order("created_at", desc=True)
+            .limit(200)
+            .execute()
+        )
+        for row in logs_res.data or []:
+            uid = str(row.get("user_id") or "").strip()
+            if not uid:
+                continue
+            if uid not in activity_map:
+                activity_map[uid] = {"query_count": 0, "last_active_at": row.get("created_at")}
+            activity_map[uid]["query_count"] += 1
+    except Exception:
+        pass
+
+    enriched = []
+    seen_ids = set()
+    for m in members:
+        uid = m["user_id"]
+        seen_ids.add(uid)
+        act = activity_map.get(uid, {})
+        enriched.append({
+            "id": m.get("id"),
+            "user_id": uid,
+            "role": m.get("role") or "member",
+            "added_by": m.get("added_by"),
+            "added_at": m.get("added_at"),
+            "query_count": act.get("query_count", 0),
+            "last_active_at": act.get("last_active_at"),
+            "status": "active",
+        })
+
+    # Include any active logged-in query users not yet added to workspace_members
+    for uid, act in activity_map.items():
+        if uid not in seen_ids:
+            enriched.append({
+                "id": None,
+                "user_id": uid,
+                "role": "member",
+                "added_by": None,
+                "added_at": None,
+                "query_count": act.get("query_count", 0),
+                "last_active_at": act.get("last_active_at"),
+                "status": "seen_in_extension",
+            })
+
+    return {
+        "tenant_id": uuid_tid,
+        "workspace_name": profile["workspace_name"],
+        "count": len(enriched),
+        "members": enriched,
+    }
+
+
+@router.get("/api/v1/workspace/access-requests")
+def list_workspace_access_requests(tenant_id: str):
+    """Returns pending Extension access requests targeting this workspace (or untargeted)."""
+    uuid_tid = _resolve_uuid_tenant(tenant_id)
+    items = _read_access_requests()
+    pending = [
+        it for it in items
+        if it.get("status") == "pending"
+        and (not it.get("tenant_id") or it.get("tenant_id") == uuid_tid)
+    ]
+    pending.sort(key=lambda x: x.get("requested_at") or "", reverse=True)
+    return {"tenant_id": uuid_tid, "count": len(pending), "requests": pending}
+
+
+class WorkspaceMemberAccessRequest(BaseModel):
+    tenant_id: str
+    user_id: str
+    role: str = "member"
+    added_by: Optional[str] = "team_admin"
+
+
+@router.post("/api/v1/workspace/members/access")
+def grant_or_update_member_access(payload: WorkspaceMemberAccessRequest):
+    """Grants or updates a team member's access role (`admin` / `member` / `viewer`)."""
+    from src.database.supabase_client import supabase_manager
+
+    role = payload.role.strip().lower()
+    if role not in {"admin", "member", "viewer", "owner", "exec", "lead"}:
+        raise HTTPException(status_code=400, detail="Invalid role. Use admin, member, or viewer.")
+    uid = payload.user_id.strip().lower()
+    if not uid:
+        raise HTTPException(status_code=400, detail="user_id is required.")
+
+    uuid_tid = _resolve_uuid_tenant(payload.tenant_id)
+    sb = supabase_manager.get_admin_client()
+
+    existing = (
+        sb.table("workspace_members")
+        .select("id")
+        .eq("tenant_id", uuid_tid)
+        .eq("user_id", uid)
+        .limit(1)
+        .execute()
+    )
+    if existing.data:
+        res = (
+            sb.table("workspace_members")
+            .update({"role": role})
+            .eq("id", existing.data[0]["id"])
+            .execute()
+        )
+        _resolve_pending_requests_for_email(uid)
+        return {"status": "updated", "member": res.data[0] if res.data else {"user_id": uid, "role": role}}
+
+    res = (
+        sb.table("workspace_members")
+        .insert({
+            "tenant_id": uuid_tid,
+            "user_id": uid,
+            "role": role,
+            "added_by": payload.added_by or "team_admin",
+        })
+        .execute()
+    )
+    _resolve_pending_requests_for_email(uid)
+    return {"status": "granted", "member": res.data[0] if res.data else {"user_id": uid, "role": role}}
+
+
+LATENCY_FILE = "latency_metrics.json"
+
+
+def _record_latency_event(stage: str, user_id: str, duration_ms: Any, meta: Optional[Dict[str, Any]] = None) -> None:
+    try:
+        ms = float(duration_ms or 0)
+    except Exception:
+        ms = 0
+    rec = {
+        "stage": stage,
+        "user_id": (user_id or "").strip().lower(),
+        "duration_ms": round(ms, 1),
+        "meta": meta or {},
+        "created_at": datetime.utcnow().isoformat(),
+    }
+    from src.scaling.state_store import insert_latency_event
+    insert_latency_event(rec, fallback_path=LATENCY_FILE)
+    # Keep local mirror updated so existing read endpoints stay instant until fully cut over
+    items = _read_json_list(LATENCY_FILE)
+    items.append(rec)
+    if len(items) > 500:
+        items = items[-500:]
+    _write_json_list(LATENCY_FILE, items)
+
+
+def _stats_for_values(vals: List[float]) -> Dict[str, Any]:
+    if not vals:
+        return {"count": 0, "avg_ms": 0, "p50_ms": 0, "p95_ms": 0, "min_ms": 0, "max_ms": 0}
+    s = sorted(vals)
+    n = len(s)
+    return {
+        "count": n,
+        "avg_ms": round(sum(s) / n),
+        "p50_ms": round(s[n // 2]),
+        "p95_ms": round(s[min(n - 1, int(n * 0.95))]),
+        "min_ms": round(s[0]),
+        "max_ms": round(s[-1]),
+    }
+
+
+@router.get("/api/v1/ingestion/jobs/{job_id}")
+def get_ingestion_job_status(job_id: str):
+    """Returns status of a queued/running/completed Phase 2 async ingestion job."""
+    from src.scaling.ingestion_queue import ingestion_queue
+    job = ingestion_queue.get_job(job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail="Job not found")
+    return job
+
+
+@router.get("/api/v1/scaling/stats")
+def get_scaling_stats():
+    """Returns live Phase 2 cache, rate limiter, delta-hash, and async queue metrics."""
+    from src.scaling.cache_and_limits import query_cache, rate_limiter
+    from src.scaling.content_hash import content_hash_store
+    from src.scaling.ingestion_queue import ingestion_queue
+    return {
+        "llm_primary": f"vertex/{os.getenv('VERTEX_MODEL', 'gemini-2.5-flash')}",
+        "llm_fallback": ["groq/qwen/qwen3.8-27b", "groq/openai/gpt-oss-120b", "groq/openai/gpt-oss-20b"],
+        "cache": query_cache.stats(),
+        "rate_limiter": rate_limiter.stats(),
+        "queue": ingestion_queue.stats(),
+        "content_hash": content_hash_store.stats(),
+    }
+
+
+@router.get("/api/v1/founder/testing-lab")
+def get_founder_testing_lab(test_email: str = "varnityakumar5722@gmail.com"):
+    """
+    Founder Testing & Latency Lab (read-only):
+    Shows test workspace health for varnityakumar5722@gmail.com plus live STT / RAG / TTS latency breakdowns.
+    """
+    from src.database.supabase_client import supabase_manager
+
+    email = (test_email or "varnityakumar5722@gmail.com").strip().lower()
+    sb = supabase_manager.get_admin_client()
+
+    # 1. Inspect test workspace (read-only)
+    clerk_uid = _lookup_clerk_user_id_by_email(email)
+    workspace_info: Dict[str, Any] = {
+        "email": email,
+        "clerk_user_id": clerk_uid,
+        "tenant_id": None,
+        "workspace_name": None,
+        "plan": None,
+        "connected_apps": [],
+        "doc_count": 0,
+        "chunk_count": 0,
+    }
+    tid = None
+    if clerk_uid:
+        try:
+            det_uuid = _resolve_uuid_tenant(clerk_uid)
+            t_res = sb.table("tenants").select("id, name, plan").eq("id", det_uuid).limit(1).execute()
+            if t_res.data:
+                tid = t_res.data[0]["id"]
+                workspace_info["tenant_id"] = tid
+                workspace_info["workspace_name"] = t_res.data[0].get("name")
+                workspace_info["plan"] = t_res.data[0].get("plan")
+        except Exception:
+            pass
+    if tid:
+        try:
+            apps = sb.table("tenant_integrations").select("integration_type, workspace_name").eq("tenant_id", tid).execute()
+            workspace_info["connected_apps"] = apps.data or []
+        except Exception:
+            pass
+        try:
+            d_res = sb.table("documents").select("id", count="exact").eq("tenant_id", tid).execute()
+            workspace_info["doc_count"] = d_res.count or 0
+        except Exception:
+            pass
+        try:
+            c_res = sb.table("document_chunks").select("id", count="exact").eq("tenant_id", tid).execute()
+            workspace_info["chunk_count"] = c_res.count or 0
+        except Exception:
+            pass
+
+    # 2. Aggregate latency metrics (includes live WebSocket stt_ws + REST stt fallback)
+    events = _read_json_list(LATENCY_FILE)
+    stt_vals = [float(e["duration_ms"]) for e in events if e.get("stage") in ("stt_ws", "stt") and float(e.get("duration_ms") or 0) > 0]
+    tts_vals = [float(e["duration_ms"]) for e in events if e.get("stage") == "tts" and float(e.get("duration_ms") or 0) > 0]
+    rag_ttft = [float(e["meta"]["ttft_ms"]) for e in events if e.get("stage") == "rag" and e.get("meta", {}).get("ttft_ms")]
+    rag_ttfs = [float(e["meta"]["ttfs_ms"]) for e in events if e.get("stage") == "rag" and e.get("meta", {}).get("ttfs_ms")]
+    rag_total = [float(e["duration_ms"]) for e in events if e.get("stage") == "rag" and float(e.get("duration_ms") or 0) > 0]
+
+    stt_s = _stats_for_values(stt_vals)
+    ttfs_s = _stats_for_values(rag_ttfs)
+    tts_s = _stats_for_values(tts_vals)
+    has_ws = any(e.get("stage") == "stt_ws" for e in events)
+    vad_silence_ms = 250 if has_ws else 1200
+    est_e2e_ms = vad_silence_ms + stt_s["avg_ms"] + ttfs_s["avg_ms"] + tts_s["avg_ms"] if (stt_s["count"] or ttfs_s["count"]) else 0
+
+    from src.scaling.cache_and_limits import query_cache, rate_limiter
+    from src.scaling.content_hash import content_hash_store
+    from src.scaling.ingestion_queue import ingestion_queue
+
+    return {
+        "test_workspace": workspace_info,
+        "scaling": {
+            "llm_primary": f"vertex/{os.getenv('VERTEX_MODEL', 'gemini-2.5-flash')}",
+            "cache": query_cache.stats(),
+            "rate_limiter": rate_limiter.stats(),
+            "queue": ingestion_queue.stats(),
+            "content_hash": content_hash_store.stats(),
+        },
+        "latency_summary": {
+            "vad_silence_ms": vad_silence_ms,
+            "stt": stt_s,
+            "rag_ttft": _stats_for_values(rag_ttft),
+            "rag_ttfs": ttfs_s,
+            "rag_total": _stats_for_values(rag_total),
+            "tts": tts_s,
+            "estimated_voice_e2e_ms": est_e2e_ms,
+        },
+        "recent_events": list(reversed(events[-25:])),
+    }
+
+
+CONVERSATIONS_FILE = "conversation_sessions.json"
+USER_ACTIVITY_FILE = "user_auth_activity.json"
+
+
+def _read_json_list(path: str) -> List[Dict[str, Any]]:
+    if os.path.exists(path):
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+                return data if isinstance(data, list) else []
+        except Exception:
+            pass
+    return []
+
+
+def _write_json_list(path: str, items: List[Dict[str, Any]]) -> None:
+    try:
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(items, f, indent=2)
+    except Exception:
+        pass
+
+
+def _record_user_login_event(email: str, tenant_id: str, role: str) -> None:
+    cleaned = (email or "").strip().lower()
+    if not cleaned:
+        return
+    now = datetime.utcnow().isoformat()
+    items = _read_json_list(USER_ACTIVITY_FILE)
+    for it in items:
+        if str(it.get("email") or "").lower() == cleaned and it.get("tenant_id") == tenant_id:
+            it["last_login_at"] = now
+            it["role"] = role or it.get("role")
+            it["login_count"] = int(it.get("login_count") or 0) + 1
+            _write_json_list(USER_ACTIVITY_FILE, items)
+            return
+    items.append({
+        "email": cleaned,
+        "tenant_id": tenant_id,
+        "role": role,
+        "first_seen_at": now,
+        "last_login_at": now,
+        "login_count": 1,
+    })
+    _write_json_list(USER_ACTIVITY_FILE, items)
+
+
+def _record_conversation_turn(
+    tenant_id: str,
+    user_id: str,
+    query: str,
+    answer: str,
+    citations: List[Dict[str, Any]],
+    mode: str = "voice",
+) -> None:
+    uid = (user_id or "").strip().lower()
+    q = (query or "").strip()
+    if not uid or not q:
+        return
+    now_dt = datetime.utcnow()
+    now_iso = now_dt.isoformat()
+    date_str = now_dt.strftime("%Y-%m-%d")
+
+    compact_cites = []
+    for c in (citations or [])[:5]:
+        compact_cites.append({
+            "source_type": c.get("source_type") or "source",
+            "author": c.get("author") or "Verified",
+            "snippet": str(c.get("snippet") or "")[:140],
+            "raw_ref_url": c.get("raw_ref_url") or "",
+        })
+
+    rec = {
+        "id": str(uuid.uuid4()),
+        "tenant_id": tenant_id,
+        "user_id": uid,
+        "date": date_str,
+        "mode": mode if mode in {"voice", "text"} else "voice",
+        "query": q,
+        "answer": answer or "",
+        "citations": compact_cites,
+        "created_at": now_iso,
+    }
+    from src.scaling.state_store import insert_conversation
+    insert_conversation(rec, fallback_path=CONVERSATIONS_FILE)
+    # Keep local mirror updated so existing read endpoints stay instant until fully cut over
+    items = _read_json_list(CONVERSATIONS_FILE)
+    items.append(rec)
+    if len(items) > 2000:
+        items = items[-2000:]
+    _write_json_list(CONVERSATIONS_FILE, items)
+
+
+@router.get("/api/v1/history/mine")
+def get_my_conversation_history(tenant_id: str, user_id: str):
+    """
+    Returns ONLY the requesting user's own conversation history, grouped by date (newest first).
+    Used by Solo, Team Admin (self only), and Team Member (self only).
+    """
+    uid = (user_id or "").strip().lower()
+    if not uid:
+        return {"tenant_id": tenant_id, "user_id": "", "sessions": [], "total_turns": 0}
+
+    uuid_tid = _resolve_uuid_tenant(tenant_id)
+    all_turns = _read_json_list(CONVERSATIONS_FILE)
+    mine = [
+        t for t in all_turns
+        if str(t.get("user_id") or "").strip().lower() == uid
+        and (not uuid_tid or t.get("tenant_id") == uuid_tid)
+    ]
+    mine.sort(key=lambda x: x.get("created_at") or "", reverse=True)
+
+    grouped: Dict[str, List[Dict[str, Any]]] = {}
+    for t in mine:
+        d = t.get("date") or (t.get("created_at") or "")[:10] or "Unknown"
+        grouped.setdefault(d, []).append(t)
+
+    sessions = [
+        {"date": d, "count": len(turns), "turns": turns}
+        for d, turns in sorted(grouped.items(), reverse=True)
+    ]
+    return {
+        "tenant_id": uuid_tid,
+        "user_id": uid,
+        "total_turns": len(mine),
+        "sessions": sessions,
+    }
+
+
+@router.get("/api/v1/history/team-activity")
+def get_team_member_activity_metadata(tenant_id: str, admin_user_id: Optional[str] = ""):
+    """
+    Privacy-safe Team Admin timeline:
+    Returns ONLY member metadata (email, role, signup date, last login date, conversation session dates & count).
+    NEVER returns team members' conversation content, queries, answers, or citations.
+    """
+    from src.database.supabase_client import supabase_manager
+
+    uuid_tid = _resolve_uuid_tenant(tenant_id)
+    admin_uid = (admin_user_id or "").strip().lower()
+    sb = supabase_manager.get_admin_client()
+
+    # Load members granted in Supabase
+    members_map: Dict[str, Dict[str, Any]] = {}
+    try:
+        m_res = (
+            sb.table("workspace_members")
+            .select("user_id, role, added_at")
+            .eq("tenant_id", uuid_tid)
+            .execute()
+        )
+        for m in m_res.data or []:
+            em = str(m.get("user_id") or "").strip().lower()
+            if not em or em == admin_uid:
+                continue
+            members_map[em] = {
+                "email": em,
+                "role": m.get("role") or "member",
+                "granted_at": m.get("added_at"),
+                "signed_up_at": None,
+                "last_login_at": None,
+                "login_count": 0,
+                "conversation_dates": [],
+                "total_conversations": 0,
+            }
+    except Exception:
+        pass
+
+    # Merge extension sign-up timestamps
+    for reg in _read_extension_members():
+        em = str(reg.get("email") or "").strip().lower()
+        if em in members_map:
+            members_map[em]["signed_up_at"] = reg.get("created_at")
+
+    # Merge login timestamps
+    for act in _read_json_list(USER_ACTIVITY_FILE):
+        em = str(act.get("email") or "").strip().lower()
+        if em in members_map and act.get("tenant_id") == uuid_tid:
+            members_map[em]["last_login_at"] = act.get("last_login_at")
+            members_map[em]["login_count"] = act.get("login_count", 0)
+            if not members_map[em]["signed_up_at"]:
+                members_map[em]["signed_up_at"] = act.get("first_seen_at")
+
+    # Aggregate ONLY dates & counts from conversations (ZERO text content!)
+    date_agg: Dict[str, Dict[str, Dict[str, Any]]] = {}
+    for t in _read_json_list(CONVERSATIONS_FILE):
+        if t.get("tenant_id") != uuid_tid:
+            continue
+        em = str(t.get("user_id") or "").strip().lower()
+        if not em or em == admin_uid:
+            continue
+        if em not in members_map:
+            continue
+        d = t.get("date") or (t.get("created_at") or "")[:10]
+        if not d:
+            continue
+        bucket = date_agg.setdefault(em, {}).setdefault(
+            d,
+            {"date": d, "session_turns": 0, "started_at": t.get("created_at"), "last_at": t.get("created_at")},
+        )
+        bucket["session_turns"] += 1
+        ts = t.get("created_at") or ""
+        if ts and (not bucket["started_at"] or ts < bucket["started_at"]):
+            bucket["started_at"] = ts
+        if ts and (not bucket["last_at"] or ts > bucket["last_at"]):
+            bucket["last_at"] = ts
+
+    for em, dmap in date_agg.items():
+        sorted_dates = sorted(dmap.values(), key=lambda x: x["date"], reverse=True)
+        members_map[em]["conversation_dates"] = sorted_dates
+        members_map[em]["total_conversations"] = sum(x["session_turns"] for x in sorted_dates)
+
+    return {
+        "tenant_id": uuid_tid,
+        "count": len(members_map),
+        "members": sorted(members_map.values(), key=lambda x: x["last_login_at"] or x["granted_at"] or "", reverse=True),
+    }
+
+
+EXTENSION_MEMBERS_FILE = "extension_members.json"
+
+
+def _read_extension_members() -> List[Dict[str, Any]]:
+    if os.path.exists(EXTENSION_MEMBERS_FILE):
+        try:
+            with open(EXTENSION_MEMBERS_FILE, "r", encoding="utf-8") as f:
+                data = json.load(f)
+                return data if isinstance(data, list) else []
+        except Exception:
+            pass
+    return []
+
+
+def _write_extension_members(items: List[Dict[str, Any]]) -> None:
+    try:
+        with open(EXTENSION_MEMBERS_FILE, "w", encoding="utf-8") as f:
+            json.dump(items, f, indent=2)
+    except Exception:
+        pass
+
+
+def _is_extension_member_registered(email: str) -> bool:
+    cleaned = (email or "").strip().lower()
+    return any(str(it.get("email") or "").strip().lower() == cleaned for it in _read_extension_members())
+
+
+def _lookup_clerk_user_id_by_email(email: str) -> Optional[str]:
+    """Read-only lookup of a Clerk user_id by email address using CLERK_SECRET_KEY."""
+    secret = os.getenv("CLERK_SECRET_KEY", "").strip()
+    if not secret or not email:
+        return None
+    try:
+        import urllib.request
+        import urllib.parse
+
+        url = f"https://api.clerk.com/v1/users?email_address={urllib.parse.quote(email.lower().strip())}"
+        req = urllib.request.Request(
+            url,
+            headers={
+                "Authorization": f"Bearer {secret}",
+                "User-Agent": "Cognitrag-Backend/1.0",
+            },
+        )
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            users = json.loads(resp.read().decode("utf-8"))
+            if isinstance(users, list) and users:
+                return users[0].get("id")
+    except Exception:
+        pass
+    return None
+
+
+def _lookup_clerk_email_by_user_id(clerk_uid: str) -> Optional[str]:
+    """Read-only lookup of a Clerk user's primary email by user_id using CLERK_SECRET_KEY."""
+    secret = os.getenv("CLERK_SECRET_KEY", "").strip()
+    if not secret or not clerk_uid:
+        return None
+    try:
+        import urllib.request
+
+        url = f"https://api.clerk.com/v1/users/{clerk_uid}"
+        req = urllib.request.Request(
+            url,
+            headers={
+                "Authorization": f"Bearer {secret}",
+                "User-Agent": "Cognitrag-Backend/1.0",
+            },
+        )
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            u = json.loads(resp.read().decode("utf-8"))
+            primary_id = u.get("primary_email_address_id")
+            for ea in u.get("email_addresses") or []:
+                if primary_id and ea.get("id") == primary_id:
+                    return str(ea.get("email_address") or "").strip().lower()
+            if u.get("email_addresses"):
+                return str(u["email_addresses"][0].get("email_address") or "").strip().lower()
+    except Exception:
+        pass
+    return None
+
+
+class ExtensionAccessCheckRequest(BaseModel):
+    email: Optional[str] = None
+    tenant_id: Optional[str] = None
+
+
+@router.post("/api/v1/extension/check-access")
+async def check_extension_access(http_request: Request, payload: Optional[ExtensionAccessCheckRequest] = None):
+    """
+    Verifies a REAL Clerk Bearer JWT before granting access to the Cognitrag Chrome Extension.
+    NEVER trusts a bare email without a verified Clerk session token.
+    """
+    from src.auth.clerk import verify_clerk_token
+    from src.database.supabase_client import supabase_manager
+
+    auth_header = http_request.headers.get("Authorization") or ""
+    if not auth_header.startswith("Bearer "):
+        raise HTTPException(
+            status_code=401,
+            detail="Clerk authentication required. Please log in with your password, Google, or GitHub via Clerk.",
+        )
+    token = auth_header[7:].strip()
+    if not token:
+        raise HTTPException(status_code=401, detail="Empty Clerk session token.")
+
+    claims = await verify_clerk_token(token)
+    clerk_uid = (claims.user_id or "").strip()
+    if not clerk_uid:
+        raise HTTPException(status_code=401, detail="Invalid Clerk session token (missing user ID).")
+
+    # Resolve verified email directly from Clerk (never trust client-supplied email)
+    email = (claims.email or "").strip().lower()
+    if not email:
+        email = _lookup_clerk_email_by_user_id(clerk_uid) or ""
+    if not email:
+        raise HTTPException(status_code=401, detail="Could not verify email for this Clerk session.")
+
+    sb = supabase_manager.get_admin_client()
+    ext_registered = _is_extension_member_registered(email)
+
+    # 1. Check explicit Team Admin approval in workspace_members
+    m_res = (
+        sb.table("workspace_members")
+        .select("tenant_id, user_id, role")
+        .eq("user_id", email)
+        .limit(1)
+        .execute()
+    )
+    if m_res.data:
+        row = m_res.data[0]
+        role = str(row.get("role") or "member").strip().lower()
+        is_admin = role in {"admin", "owner", "exec", "lead"}
+        profile = _get_tenant_workspace_name(sb, row["tenant_id"])
+        _record_user_login_event(email, row["tenant_id"], role)
+        return {
+            "approved": True,
+            "registered": True,
+            "account_type": "admin" if is_admin else "member",
+            "email": email,
+            "tenant_id": row["tenant_id"],
+            "workspace_name": profile["workspace_name"] or "Team Workspace",
+            "role": role,
+            "permissions": ["public", "admin"] if is_admin else ["public"],
+        }
+
+    # 2. Check if user is a workspace owner in tenants (by email, Clerk user_id, or deterministic UUID)
+    owner_tenant = None
+    t_res = (
+        sb.table("tenants")
+        .select("id, name, plan, owner_user_id")
+        .eq("owner_user_id", email)
+        .limit(1)
+        .execute()
+    )
+    if t_res.data:
+        owner_tenant = t_res.data[0]
+
+    if not owner_tenant and clerk_uid:
+        t_res2 = (
+            sb.table("tenants")
+            .select("id, name, plan, owner_user_id")
+            .eq("owner_user_id", clerk_uid)
+            .limit(1)
+            .execute()
+        )
+        if t_res2.data:
+            owner_tenant = t_res2.data[0]
+
+    if not owner_tenant and clerk_uid:
+        try:
+            det_uuid = _resolve_uuid_tenant(clerk_uid)
+            t_res3 = (
+                sb.table("tenants")
+                .select("id, name, plan, owner_user_id")
+                .eq("id", det_uuid)
+                .limit(1)
+                .execute()
+            )
+            if t_res3.data:
+                owner_tenant = t_res3.data[0]
+        except Exception:
+            pass
+
+    if owner_tenant:
+        raw_name = owner_tenant.get("name") or ""
+        wname = raw_name if not _is_default_workspace_name(raw_name) else "My Workspace"
+        _record_user_login_event(email, owner_tenant["id"], "owner")
+        return {
+            "approved": True,
+            "registered": True,
+            "account_type": "owner",
+            "plan": owner_tenant.get("plan") or "solo",
+            "email": email,
+            "tenant_id": owner_tenant["id"],
+            "workspace_name": wname,
+            "role": "owner",
+            "permissions": ["public", "admin"],
+        }
+
+    # 3. Check if member already has a pending request
+    pending_req = None
+    for it in _read_access_requests():
+        if str(it.get("email") or "").strip().lower() == email and it.get("status") == "pending":
+            pending_req = it
+            break
+
+    # Since this user passed real Clerk JWT verification, record them in extension_members if needed
+    if not ext_registered:
+        items = _read_extension_members()
+        items.append({"email": email, "created_at": datetime.utcnow().isoformat()})
+        _write_extension_members(items)
+
+    return {
+        "approved": False,
+        "registered": True,
+        "account_type": None,
+        "email": email,
+        "tenant_id": None,
+        "workspace_name": None,
+        "role": None,
+        "permissions": [],
+        "request_pending": pending_req is not None,
+        "requested_workspace": pending_req.get("target") if pending_req else None,
+        "reason": (
+            "Your access request is pending Team Admin approval."
+            if pending_req
+            else "Your verified email is not approved yet. Request access from your Team Admin below."
+        ),
+    }
+
+
+class ExtensionMemberSignupRequest(BaseModel):
+    email: str
+
+
+@router.post("/api/v1/extension/signup-member")
+def signup_extension_member(payload: ExtensionMemberSignupRequest):
+    """Disabled passwordless endpoint — all sign-ups now go through real Clerk authentication."""
+    raise HTTPException(
+        status_code=410,
+        detail="Passwordless email sign-up is disabled. Please sign up securely via Clerk in the Extension.",
+    )
+
+
+class ExtensionAccessRequestPayload(BaseModel):
+    email: str
+    target: Optional[str] = ""
+    note: Optional[str] = ""
+
+
+@router.post("/api/v1/extension/request-access")
+def request_extension_access(payload: ExtensionAccessRequestPayload):
+    """Lets a signed-up team member request access from their Team Admin via the Extension UI."""
+    from src.database.supabase_client import supabase_manager
+
+    email = (payload.email or "").strip().lower()
+    target = (payload.target or "").strip()
+    if not email or "@" not in email:
+        raise HTTPException(status_code=400, detail="A valid email address is required.")
+
+    sb = supabase_manager.get_admin_client()
+    matched_tenant_id = None
+    matched_workspace_name = None
+
+    # Try matching target against workspace name or owner email
+    if target:
+        t_lower = target.lower()
+        try:
+            all_t = sb.table("tenants").select("id, name, owner_user_id").execute()
+            for t in all_t.data or []:
+                tname = str(t.get("name") or "").strip().lower()
+                owner = str(t.get("owner_user_id") or "").strip().lower()
+                if (tname and tname == t_lower) or (owner and owner == t_lower):
+                    matched_tenant_id = t["id"]
+                    matched_workspace_name = t.get("name") if not _is_default_workspace_name(t.get("name")) else target
+                    break
+        except Exception:
+            pass
+
+    items = _read_access_requests()
+    # Update existing pending request for this email instead of duplicating
+    for it in items:
+        if str(it.get("email") or "").strip().lower() == email and it.get("status") == "pending":
+            it["target"] = target or it.get("target") or ""
+            it["note"] = (payload.note or "").strip()
+            it["tenant_id"] = matched_tenant_id or it.get("tenant_id")
+            it["workspace_name"] = matched_workspace_name or it.get("workspace_name")
+            it["requested_at"] = datetime.utcnow().isoformat()
+            _write_access_requests(items)
+            return {
+                "status": "pending",
+                "message": "Access request updated. Waiting for Team Admin approval.",
+                "request": it,
+            }
+
+    req_item = {
+        "email": email,
+        "target": target,
+        "note": (payload.note or "").strip(),
+        "tenant_id": matched_tenant_id,
+        "workspace_name": matched_workspace_name,
+        "status": "pending",
+        "requested_at": datetime.utcnow().isoformat(),
+    }
+    items.append(req_item)
+    _write_access_requests(items)
+    return {
+        "status": "pending",
+        "message": "Access request sent! You will get access automatically once your Team Admin approves your email.",
+        "request": req_item,
+    }
+
+
+def _read_json_counter(filename: str) -> Dict[str, Any]:
+    if os.path.exists(filename):
+        try:
+            with open(filename, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except Exception:
+            pass
+    return {"total": 0, "today": 0, "last_updated": datetime.utcnow().isoformat()}
+
+
+def _bump_json_counter(filename: str) -> Dict[str, Any]:
+    data = _read_json_counter(filename)
+    today_str = datetime.utcnow().strftime("%Y-%m-%d")
+    if data.get("date") != today_str:
+        data["today"] = 0
+        data["date"] = today_str
+    data["total"] = int(data.get("total", 0)) + 1
+    data["today"] = int(data.get("today", 0)) + 1
+    data["last_updated"] = datetime.utcnow().isoformat()
+    try:
+        with open(filename, "w", encoding="utf-8") as f:
+            json.dump(data, f)
+    except Exception:
+        pass
+    return data
+
+
+@router.post("/api/v1/analytics/extension-download")
+def log_extension_download():
+    """Increments the Chrome Extension (.zip) download counter."""
+    return _bump_json_counter("extension_downloads.json")
+
+
+@router.get("/api/v1/founder/analytics")
+def get_founder_analytics():
+    """
+    Founder Command Center data: Solo users, Team Admins + per-member usage,
+    token utilization breakdown, website visits, and extension downloads.
+    Read-only against Supabase — never modifies any product data.
+    """
+    from src.database.supabase_client import supabase_manager
+
+    sb = supabase_manager.get_admin_client()
+    visits = _read_json_counter("site_visits.json")
+    downloads = _read_json_counter("extension_downloads.json")
+
+    tenants = sb.table("tenants").select("*").execute().data or []
+    integrations = sb.table("tenant_integrations").select("tenant_id, integration_type, is_active").execute().data or []
+    docs = sb.table("documents").select("id, tenant_id").execute().data or []
+    members = sb.table("workspace_members").select("tenant_id, user_id, role, added_at").execute().data or []
+    try:
+        qlogs = sb.table("query_logs").select("*").limit(2000).execute().data or []
+    except Exception:
+        qlogs = []
+
+    # Aggregate connected apps per tenant
+    apps_by_tenant: Dict[str, List[str]] = {}
+    for row in integrations:
+        if row.get("is_active", True):
+            tid = row.get("tenant_id")
+            app = str(row.get("integration_type") or "").lower()
+            if tid and app:
+                apps_by_tenant.setdefault(tid, [])
+                if app not in apps_by_tenant[tid]:
+                    apps_by_tenant[tid].append(app)
+
+    # Aggregate docs count per tenant
+    docs_by_tenant: Dict[str, int] = {}
+    for d in docs:
+        tid = d.get("tenant_id")
+        if tid:
+            docs_by_tenant[tid] = docs_by_tenant.get(tid, 0) + 1
+
+    # Aggregate queries & tokens per (tenant_id, user_id)
+    usage_by_tenant_user: Dict[str, Dict[str, Dict[str, int]]] = {}
+    for q in qlogs:
+        tid = q.get("tenant_id")
+        uid = str(q.get("user_id") or "unknown").strip()
+        if not tid:
+            continue
+        # Use real token column when present; otherwise safe estimate (~850 tokens/query)
+        tok = int(q.get("total_tokens") or q.get("tokens_used") or 0)
+        if tok == 0:
+            tok = int(q.get("input_tokens") or 0) + int(q.get("output_tokens") or 0)
+        if tok == 0:
+            tok = 850
+        tmap = usage_by_tenant_user.setdefault(tid, {})
+        umap = tmap.setdefault(uid, {"queries": 0, "tokens": 0})
+        umap["queries"] += 1
+        umap["tokens"] += tok
+
+    # Also merge real saved Chrome Extension / Web conversations from conversation_sessions.json
+    for conv in _read_json_list(CONVERSATIONS_FILE):
+        tid = conv.get("tenant_id")
+        uid = str(conv.get("user_id") or "unknown").strip().lower()
+        if not tid:
+            continue
+        tmap = usage_by_tenant_user.setdefault(tid, {})
+        umap = tmap.setdefault(uid, {"queries": 0, "tokens": 0})
+        umap["queries"] += 1
+        umap["tokens"] += 850
+
+    # Group members by tenant
+    members_by_tenant: Dict[str, List[Dict[str, Any]]] = {}
+    for m in members:
+        tid = m.get("tenant_id")
+        if tid:
+            members_by_tenant.setdefault(tid, []).append(m)
+
+    solo_users = []
+    team_admins = []
+
+    for t in tenants:
+        tid = t["id"]
+        plan = str(t.get("plan") or "solo").lower()
+        owner_id = t.get("owner_user_id") or t.get("name") or tid
+        conn_apps = sorted(apps_by_tenant.get(tid, []))
+        doc_count = docs_by_tenant.get(tid, 0)
+        t_usage = usage_by_tenant_user.get(tid, {})
+
+        if plan == "teams":
+            member_rows = []
+            admin_tokens = 0
+            members_tokens = 0
+            seen = set()
+
+            for m in members_by_tenant.get(tid, []):
+                uid = str(m.get("user_id") or "")
+                role = str(m.get("role") or "member").lower()
+                seen.add(uid)
+                u_stat = t_usage.get(uid, {"queries": 0, "tokens": 0})
+                if role in {"admin", "owner", "exec", "lead"}:
+                    admin_tokens += u_stat["tokens"]
+                else:
+                    members_tokens += u_stat["tokens"]
+                member_rows.append({
+                    "user_id": uid,
+                    "role": role,
+                    "queries": u_stat["queries"],
+                    "tokens": u_stat["tokens"],
+                    "extension_installed": u_stat["queries"] > 0,
+                })
+
+            for uid, u_stat in t_usage.items():
+                if uid in seen:
+                    continue
+                if uid == owner_id:
+                    admin_tokens += u_stat["tokens"]
+                else:
+                    members_tokens += u_stat["tokens"]
+                member_rows.append({
+                    "user_id": uid,
+                    "role": "admin" if uid == owner_id else "member",
+                    "queries": u_stat["queries"],
+                    "tokens": u_stat["tokens"],
+                    "extension_installed": True,
+                })
+
+            team_admins.append({
+                "tenant_id": tid,
+                "name": t.get("name") or owner_id,
+                "admin_user_id": owner_id,
+                "connected_apps": conn_apps,
+                "docs_ingested": doc_count,
+                "ingested": doc_count > 0,
+                "members_count": len(member_rows),
+                "extension_installed_count": sum(1 for r in member_rows if r["extension_installed"]),
+                "admin_tokens": admin_tokens,
+                "members_tokens": members_tokens,
+                "combined_tokens": admin_tokens + members_tokens,
+                "members": member_rows,
+            })
+        else:
+            total_q = sum(v["queries"] for v in t_usage.values())
+            total_tok = sum(v["tokens"] for v in t_usage.values())
+            solo_users.append({
+                "tenant_id": tid,
+                "name": t.get("name") or owner_id,
+                "user_id": owner_id,
+                "connected_apps": conn_apps,
+                "docs_ingested": doc_count,
+                "ingested": doc_count > 0,
+                "extension_installed": total_q > 0,
+                "queries": total_q,
+                "tokens": total_tok,
+            })
+
+    return {
+        "website_visits": {
+            "total": int(visits.get("total_visits", visits.get("total", 0))),
+            "today": int(visits.get("today_visits", visits.get("today", 0))),
+        },
+        "extension_downloads": {
+            "total": int(downloads.get("total", 0)),
+            "today": int(downloads.get("today", 0)),
+        },
+        "solo_count": len(solo_users),
+        "solo_users": solo_users,
+        "solo_total_tokens": sum(u["tokens"] for u in solo_users),
+        "teams_count": len(team_admins),
+        "team_admins": team_admins,
+        "teams_combined_tokens": sum(t["combined_tokens"] for t in team_admins),
+    }
 
 
 

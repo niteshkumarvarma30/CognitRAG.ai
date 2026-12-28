@@ -7,8 +7,9 @@ import {
   LayoutDashboard, MessageSquare, Plug, Network, 
   Database, Shield, Settings, Bell, ChevronDown, 
   ChevronsUpDown, Brain, Plus, LogOut, Loader2, Code2, Activity,
-  Building2, FileText, Menu, X
+  Building2, FileText, Menu, X, History
 } from 'lucide-react';
+import { getApiUrl } from '@/lib/api';
 
 export default function AppShell({ children }) {
   const pathname = usePathname();
@@ -17,14 +18,27 @@ export default function AppShell({ children }) {
   const { isSignedIn } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [currentPlan, setCurrentPlan] = useState('solo');
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [workspaceName, setWorkspaceName] = useState('');
+  const [showWorkspaceModal, setShowWorkspaceModal] = useState(false);
+  const [wsInput, setWsInput] = useState('');
+  const [wsSaving, setWsSaving] = useState(false);
+  const [wsError, setWsError] = useState('');
 
-  // Sync plan from localStorage
+  // Sync plan from URL query or localStorage on every route change
   useEffect(() => {
     if (typeof window !== 'undefined') {
-      const p = localStorage.getItem('cognitrag_plan');
-      if (p) setCurrentPlan(p);
+      const params = new URLSearchParams(window.location.search);
+      const urlPlan = params.get('plan');
+      if (urlPlan === 'solo' || urlPlan === 'teams') {
+        localStorage.setItem('cognitrag_plan', urlPlan);
+        setCurrentPlan(urlPlan);
+      } else {
+        const p = localStorage.getItem('cognitrag_plan');
+        setCurrentPlan(p === 'teams' ? 'teams' : 'solo');
+      }
     }
-  }, []);
+  }, [pathname]);
 
   // Close mobile sidebar on route navigation
   useEffect(() => {
@@ -44,41 +58,118 @@ export default function AppShell({ children }) {
   ].filter(Boolean).map(e => e.toLowerCase().trim());
   const SUPERADMIN_EMAIL = 'niteshkumarvarma5722@gmail.com';
   const isSuperAdmin = allEmails.includes(SUPERADMIN_EMAIL.toLowerCase().trim());
+
+  // Check if Solo / Team Admin has already set a workspace name (one-time prompt only)
+  useEffect(() => {
+    if (!isLoaded || !isSignedIn || !user?.id || isSuperAdmin) return;
+    const storageKey = `cognitrag_workspace_name_${user.id}`;
+    const cached = typeof window !== 'undefined' ? localStorage.getItem(storageKey) : '';
+    if (cached) {
+      setWorkspaceName(cached);
+      setShowWorkspaceModal(false);
+    }
+    let cancelled = false;
+    const checkProfile = async () => {
+      try {
+        const apiBase = getApiUrl();
+        const res = await fetch(`${apiBase}/api/v1/workspace/profile?tenant_id=${encodeURIComponent(user.id)}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (cancelled) return;
+        if (data.is_configured && data.workspace_name) {
+          setWorkspaceName(data.workspace_name);
+          setShowWorkspaceModal(false);
+          if (typeof window !== 'undefined') {
+            localStorage.setItem('cognitrag_workspace_name', data.workspace_name);
+            localStorage.setItem(storageKey, data.workspace_name);
+          }
+        } else if (!cached) {
+          setShowWorkspaceModal(true);
+        }
+      } catch (_) {}
+    };
+    checkProfile();
+    return () => { cancelled = true; };
+  }, [isLoaded, isSignedIn, user?.id, isSuperAdmin]);
+
+  const handleSaveWorkspaceName = async (e) => {
+    e?.preventDefault();
+    const cleaned = wsInput.trim();
+    if (cleaned.length < 2) {
+      setWsError('Please enter at least 2 characters.');
+      return;
+    }
+    setWsSaving(true);
+    setWsError('');
+    try {
+      const apiBase = getApiUrl();
+      const res = await fetch(`${apiBase}/api/v1/workspace/profile`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          tenant_id: user.id,
+          workspace_name: cleaned,
+          plan: currentPlan,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setWsError(data.detail || 'Could not save workspace name.');
+        return;
+      }
+      setWorkspaceName(data.workspace_name);
+      setShowWorkspaceModal(false);
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('cognitrag_workspace_name', data.workspace_name);
+        localStorage.setItem(`cognitrag_workspace_name_${user.id}`, data.workspace_name);
+      }
+    } catch (err) {
+      setWsError(err.message || 'Connection error.');
+    } finally {
+      setWsSaving(false);
+    }
+  };
   const currentPersonaInfo = {
-    name: 'CognitRAG',
-    tag: 'Company Brain AI',
+    name: 'Cognitrag',
+    tag: 'Voice Copilot AI',
     icon: Brain,
     color: '#818cf8',
     bg: 'rgba(129, 140, 248, 0.15)',
     badgeColor: '#818cf8'
   };
 
-  const navGroups = [
-    {
-      title: 'Company Brain',
-      links: [
-        { name: 'Ask Brain', href: '/ask', icon: MessageSquare },
-        { name: 'Workspace Integrations', href: '/integrations', icon: Plug },
-        { name: 'Knowledge Vault', href: '/knowledge', icon: Database },
-        { name: 'Knowledge Graph', href: '/knowledge/graph', icon: Network },
-        { name: 'Citation Audit', href: '/metrics', icon: Activity },
+  const navGroups = isSuperAdmin
+    ? [
+        {
+          title: 'Founder Console',
+          links: [
+            { name: 'Solo Users', href: '/founder/solo', icon: LayoutDashboard },
+            { name: 'Team Admins', href: '/founder/teams', icon: Shield },
+            { name: 'Testing & Latency', href: '/founder/testing', icon: Activity },
+          ],
+        },
       ]
-    },
-    {
-      title: 'Subscription & Org',
-      links: [
-        { name: 'Plan & Settings', href: '/settings', icon: Settings },
-      ]
-    }
-  ];
-
-  if (isSuperAdmin) {
-    navGroups[1].links.unshift({
-      name: 'Founder Command Center',
-      href: '/dashboard',
-      icon: LayoutDashboard
-    });
-  }
+    : [
+        {
+          title: 'Workspace',
+          links: [
+            { name: 'Workspace Integrations', href: '/integrations', icon: Plug },
+            { name: 'Knowledge Vault', href: '/knowledge', icon: Database },
+            { name: 'Knowledge Graph', href: '/knowledge/graph', icon: Network },
+            { name: 'Chat History', href: '/history', icon: History },
+            { name: 'Citation Audit', href: '/metrics', icon: Activity },
+          ],
+        },
+        {
+          title: 'Subscription & Org',
+          links: [
+            { name: 'Manage Subscription', href: '/settings', icon: Settings },
+            ...(currentPlan === 'teams'
+              ? [{ name: 'Team Access Settings', href: '/team-access', icon: Shield }]
+              : []),
+          ],
+        },
+      ];
 
   if (!isLoaded) {
     return (
@@ -110,57 +201,116 @@ export default function AppShell({ children }) {
       <aside 
         className={`app-sidebar ${mobileMenuOpen ? 'open' : ''}`}
         style={{ 
-          width: '260px', flexShrink: 0, borderRight: '1px solid var(--border)', 
-          background: 'var(--surface)', display: 'flex', flexDirection: 'column',
+          width: '260px', flexShrink: 0, borderRight: '1.5px solid #BBBFBF', 
+          background: 'linear-gradient(180deg, #E6F9F2 0%, #F2FCF8 100%)', display: 'flex', flexDirection: 'column',
           zIndex: 100
         }}
       >
         
-        {/* Dedicated Persona Identity Header (Locked - Zero Persona Switching) */}
-        <div style={{ padding: 'var(--space-4)', borderBottom: '1px solid var(--border)' }}>
-          <div 
-            style={{ 
-              width: '100%', display: 'flex', alignItems: 'center',
-              padding: '8px 12px', background: 'var(--surface-soft)', 
-              border: '1px solid var(--border)', borderRadius: 'var(--radius-md)'
+        {/* Top-Left Clickable User Profile Card (with Log Out dropdown) */}
+        <div style={{ padding: '14px', borderBottom: '1px solid rgba(17, 22, 22, 0.1)', position: 'relative' }}>
+          <button
+            type="button"
+            onClick={() => setProfileOpen((v) => !v)}
+            style={{
+              width: '100%',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '10px',
+              padding: '9px 11px',
+              background: '#FFFFFF',
+              border: '1.5px solid #111616',
+              boxShadow: '2px 2px 0 #111616',
+              borderRadius: '11px',
+              cursor: 'pointer',
+              textAlign: 'left',
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, flex: 1 }}>
-              <div style={{ 
-                width: 28, height: 28, borderRadius: '6px', 
-                background: currentPersonaInfo.bg, color: currentPersonaInfo.color,
-                display: 'flex', justifyContent: 'center', alignItems: 'center', flexShrink: 0
-              }}>
-                <currentPersonaInfo.icon size={16} />
-              </div>
-              <div style={{ minWidth: 0, flex: 1 }}>
-                <div style={{ fontSize: '0.8125rem', fontWeight: 700, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {currentPersonaInfo.name}
-                </div>
-                <div style={{ fontSize: '0.6875rem', fontWeight: 600, color: currentPersonaInfo.badgeColor }}>
-                  {currentPersonaInfo.tag}
-                </div>
-              </div>
+            <div onClick={(e) => e.stopPropagation()} style={{ flexShrink: 0, display: 'flex' }}>
+              <UserButton afterSignOutUrl="/" appearance={{ elements: { avatarBox: { width: 32, height: 32 } } }} />
             </div>
+            <div style={{ minWidth: 0, flex: 1 }}>
+              <div style={{ fontSize: '0.84rem', fontWeight: 800, color: '#111616', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {user?.fullName || 'User'}
+              </div>
+              <span style={{
+                display: 'inline-block',
+                marginTop: '2px',
+                fontSize: '0.62rem',
+                fontWeight: 800,
+                letterSpacing: '0.03em',
+                textTransform: 'uppercase',
+                background: '#A7F3D0',
+                color: '#111616',
+                padding: '1px 7px',
+                borderRadius: '999px',
+                border: '1px solid #111616',
+              }}>
+                {isSuperAdmin ? 'Founder' : currentPlan === 'teams' ? 'Teams Plan' : 'Solo Plan'}
+              </span>
+            </div>
+            <ChevronDown size={15} color="#111616" style={{ flexShrink: 0, transform: profileOpen ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.15s ease' }} />
+          </button>
 
-            {/* Mobile Close Button */}
-            <button
-              onClick={() => setMobileMenuOpen(false)}
-              className="mobile-only"
-              style={{
-                background: 'transparent',
-                border: 'none',
-                color: 'var(--text-muted)',
-                cursor: 'pointer',
-                padding: '4px',
-                borderRadius: '4px',
-                marginLeft: '8px'
-              }}
-              aria-label="Close sidebar"
-            >
-              <X size={18} />
-            </button>
-          </div>
+          {profileOpen && (
+            <div style={{
+              marginTop: '8px',
+              padding: '10px',
+              background: '#FFFFFF',
+              border: '1.5px solid #111616',
+              boxShadow: '3px 3px 0 #111616',
+              borderRadius: '10px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '8px',
+            }}>
+              <div style={{ fontSize: '0.72rem', color: '#0A0A0A', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {user?.primaryEmailAddress?.emailAddress}
+              </div>
+              <SignOutButton redirectUrl="/">
+                <button
+                  type="button"
+                  style={{
+                    width: '100%',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '6px',
+                    padding: '7px 10px',
+                    borderRadius: '8px',
+                    border: '1.5px solid #dc2626',
+                    background: '#FEF2F2',
+                    color: '#dc2626',
+                    fontSize: '0.78rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  <LogOut size={14} /> Log Out
+                </button>
+              </SignOutButton>
+            </div>
+          )}
+
+          {/* Mobile Close Button */}
+          <button
+            onClick={() => setMobileMenuOpen(false)}
+            className="mobile-only"
+            style={{
+              position: 'absolute',
+              right: '6px',
+              top: '6px',
+              background: 'transparent',
+              border: 'none',
+              color: '#111616',
+              cursor: 'pointer',
+              padding: '4px',
+              borderRadius: '4px',
+            }}
+            aria-label="Close sidebar"
+          >
+            <X size={18} />
+          </button>
         </div>
 
 
@@ -184,26 +334,26 @@ export default function AppShell({ children }) {
                         href={link.href}
                         style={{
                           display: 'flex', alignItems: 'center', gap: 'var(--space-3)',
-                          padding: 'var(--space-2) var(--space-3)', borderRadius: 'var(--radius-md)',
-                          fontSize: '0.875rem', fontWeight: isActive ? 600 : 500,
-                          color: isActive ? 'var(--primary)' : 'var(--text-secondary)',
-                          background: isActive ? 'var(--primary-light)' : 'transparent',
+                          padding: '9px 12px', borderRadius: '10px',
+                          fontSize: '0.875rem', fontWeight: isActive ? 700 : 600,
+                          color: isActive ? '#111616' : '#0A0A0A',
+                          background: isActive ? '#A7F3D0' : 'transparent',
+                          border: isActive ? '1.5px solid #111616' : '1.5px solid transparent',
+                          boxShadow: isActive ? '2px 2px 0 #111616' : 'none',
                           textDecoration: 'none', transition: 'all 0.15s ease'
                         }}
                         onMouseOver={(e) => {
                           if (!isActive) {
-                            e.currentTarget.style.background = 'var(--surface-soft)';
-                            e.currentTarget.style.color = 'var(--text-primary)';
+                            e.currentTarget.style.background = 'rgba(167, 243, 208, 0.45)';
                           }
                         }}
                         onMouseOut={(e) => {
                           if (!isActive) {
                             e.currentTarget.style.background = 'transparent';
-                            e.currentTarget.style.color = 'var(--text-secondary)';
                           }
                         }}
                       >
-                        <Icon size={18} style={{ color: isActive ? 'var(--primary)' : 'var(--text-muted)' }} />
+                        <Icon size={18} style={{ color: isActive ? '#111616' : '#048F7D' }} />
                         <span>{link.name}</span>
                       </Link>
                     </li>
@@ -214,50 +364,6 @@ export default function AppShell({ children }) {
           ))}
         </nav>
 
-        {/* User Footer */}
-        <div style={{ 
-          padding: 'var(--space-3) var(--space-4)', borderTop: '1px solid var(--border)', 
-          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-          background: 'var(--surface)', gap: '8px'
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, flex: 1 }}>
-            <UserButton afterSignOutUrl="/" appearance={{ elements: { avatarBox: { width: 34, height: 34 } } }} />
-            <div style={{ minWidth: 0, flex: 1 }}>
-              <div style={{ fontSize: '0.8125rem', fontWeight: 650, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {user?.fullName || 'User'}
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '2px' }}>
-                <span style={{ 
-                  fontSize: '0.625rem', 
-                  fontWeight: 700, 
-                  letterSpacing: '0.04em',
-                  textTransform: 'uppercase', 
-                  background: isSuperAdmin ? 'rgba(99, 102, 241, 0.15)' : currentPlan === 'teams' ? 'rgba(129, 140, 248, 0.15)' : 'rgba(16, 185, 129, 0.15)', 
-                  color: isSuperAdmin ? '#818cf8' : currentPlan === 'teams' ? '#a5b4fc' : '#10b981', 
-                  padding: '2px 8px', 
-                  borderRadius: '4px', 
-                  border: '1px solid ' + (isSuperAdmin ? 'rgba(99, 102, 241, 0.3)' : currentPlan === 'teams' ? 'rgba(129, 140, 248, 0.3)' : 'rgba(16, 185, 129, 0.3)')
-                }}>
-                  {isSuperAdmin ? 'Founder' : currentPlan === 'teams' ? 'Teams Plan' : 'Solo Plan'}
-                </span>
-                <span style={{ fontSize: '0.6875rem', color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {user?.primaryEmailAddress?.emailAddress}
-                </span>
-              </div>
-            </div>
-          </div>
-          
-          <SignOutButton redirectUrl="/">
-            <button style={{
-              background: 'transparent', border: 'none', color: 'var(--text-muted)',
-              cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
-              padding: '6px', borderRadius: 'var(--radius-sm)', flexShrink: 0
-            }} title="Sign out" onMouseOver={(e) => { e.currentTarget.style.color = 'var(--error)'; e.currentTarget.style.background = 'var(--surface-soft)' }} onMouseOut={(e) => { e.currentTarget.style.color = 'var(--text-muted)'; e.currentTarget.style.background = 'transparent' }}>
-              <LogOut size={16} />
-            </button>
-          </SignOutButton>
-        </div>
-
       </aside>
 
       {/* Main Content Area */}
@@ -265,8 +371,8 @@ export default function AppShell({ children }) {
         
         {/* Top Header */}
         <header style={{ 
-          height: '64px', flexShrink: 0, borderBottom: '1px solid var(--border)', 
-          background: 'var(--surface)', display: 'flex', alignItems: 'center', 
+          height: '64px', flexShrink: 0, borderBottom: '1px solid rgba(17, 22, 22, 0.1)', 
+          background: '#F0FDF9', display: 'flex', alignItems: 'center', 
           justifyContent: 'space-between', padding: '0 clamp(12px, 3vw, 24px)'
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -290,16 +396,22 @@ export default function AppShell({ children }) {
             </button>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.875rem', fontWeight: 600, color: 'var(--text-primary)', minWidth: 0, overflow: 'hidden' }}>
-              <span style={{ color: currentPersonaInfo.color, fontWeight: 700, whiteSpace: 'nowrap' }}>{currentPersonaInfo.name}</span>
+              <span style={{ color: '#048F7D', fontWeight: 800, whiteSpace: 'nowrap' }}>
+                {!isSuperAdmin && workspaceName ? workspaceName : currentPersonaInfo.name}
+              </span>
               <span style={{ color: 'var(--text-muted)' }}>/</span>
               <span style={{ color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {pathname === '/dashboard' ? 'Founder Command Center' : 
-                 pathname === '/ask' ? 'Ask Brain' :
                  pathname === '/integrations' ? 'Workspace Integrations' :
                  pathname === '/knowledge' ? 'Knowledge Vault' :
                  pathname === '/knowledge/graph' ? 'Knowledge Graph' :
                  pathname === '/metrics' ? 'Citation Audit' :
-                 pathname === '/settings' ? 'Plan & Settings' :
+                 pathname === '/history' ? 'Chat History' :
+                 pathname === '/settings' ? 'Manage Subscription' :
+                 pathname === '/team-access' ? 'Team Access Settings' :
+                 pathname === '/founder/solo' ? 'Founder • Solo Users' :
+                 pathname === '/founder/teams' ? 'Founder • Team Admins' :
+                 pathname === '/founder/testing' ? 'Founder • Testing & Latency' :
                  pathname.split('/').pop().charAt(0).toUpperCase() + pathname.split('/').pop().slice(1)}
               </span>
             </div>
@@ -331,6 +443,98 @@ export default function AppShell({ children }) {
           {children}
         </div>
       </main>
+
+      {/* One-time Workspace Name Setup Modal (Solo & Team Admin only — never shown again once saved) */}
+      {showWorkspaceModal && !isSuperAdmin && (
+        <div style={{
+          position: 'fixed',
+          inset: 0,
+          zIndex: 1000,
+          background: 'rgba(17, 22, 22, 0.55)',
+          backdropFilter: 'blur(4px)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: '16px',
+        }}>
+          <form
+            onSubmit={handleSaveWorkspaceName}
+            style={{
+              width: '100%',
+              maxWidth: '430px',
+              background: '#FFFFFF',
+              border: '2px solid #111616',
+              boxShadow: '6px 6px 0 #111616',
+              borderRadius: '16px',
+              padding: '26px',
+              color: '#111616',
+            }}
+          >
+            <div style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              background: '#A7F3D0',
+              border: '1.5px solid #111616',
+              borderRadius: '999px',
+              padding: '3px 10px',
+              fontSize: '0.7rem',
+              fontWeight: 800,
+              marginBottom: '12px',
+            }}>
+              <Building2 size={12} /> ONE-TIME SETUP
+            </div>
+            <h2 style={{ margin: '0 0 6px', fontSize: '1.35rem', fontWeight: 800, letterSpacing: '-0.02em' }}>
+              Name your Workspace
+            </h2>
+            <p style={{ margin: '0 0 16px', fontSize: '0.88rem', color: '#334155', lineHeight: 1.5 }}>
+              {currentPlan === 'teams'
+                ? 'Your approved team members will see this workspace name in the Cognitrag Chrome Extension.'
+                : 'This name identifies your personal Cognitrag workspace in the Chrome Extension.'}
+            </p>
+            <input
+              type="text"
+              autoFocus
+              value={wsInput}
+              onChange={(e) => setWsInput(e.target.value)}
+              placeholder={currentPlan === 'teams' ? 'e.g. Acme Engineering' : 'e.g. Nitesh Workspace'}
+              style={{
+                width: '100%',
+                boxSizing: 'border-box',
+                padding: '11px 13px',
+                borderRadius: '10px',
+                border: '1.5px solid #111616',
+                fontSize: '0.94rem',
+                fontWeight: 600,
+                color: '#111616',
+                background: '#F0FDF9',
+                marginBottom: '10px',
+              }}
+            />
+            {wsError && (
+              <p style={{ margin: '0 0 10px', fontSize: '0.8rem', color: '#dc2626', fontWeight: 600 }}>{wsError}</p>
+            )}
+            <button
+              type="submit"
+              disabled={wsSaving}
+              style={{
+                width: '100%',
+                padding: '11px 16px',
+                borderRadius: '10px',
+                border: '2px solid #111616',
+                boxShadow: '3px 3px 0 #111616',
+                background: '#05AD98',
+                color: '#FFFFFF',
+                fontSize: '0.92rem',
+                fontWeight: 800,
+                cursor: wsSaving ? 'not-allowed' : 'pointer',
+              }}
+            >
+              {wsSaving ? 'Saving...' : 'Save Workspace Name →'}
+            </button>
+          </form>
+        </div>
+      )}
     </div>
   );
 }

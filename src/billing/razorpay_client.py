@@ -1,6 +1,9 @@
 import os
 import logging
-import razorpay
+try:
+    import razorpay
+except ImportError:
+    razorpay = None
 
 logger = logging.getLogger(__name__)
 
@@ -27,8 +30,10 @@ PLAN_PRICING = {
     }
 }
 
-def get_razorpay_client() -> razorpay.Client:
+def get_razorpay_client():
     """Initializes and returns an authenticated Razorpay client."""
+    if razorpay is None:
+        raise RuntimeError("razorpay package is not installed. Run: pip install razorpay>=1.4.1")
     return razorpay.Client(auth=(RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET))
 
 def create_razorpay_order(tenant_id: str, plan: str = "solo", user_email: str = None) -> dict:

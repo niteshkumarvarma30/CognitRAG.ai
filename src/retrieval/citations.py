@@ -1,5 +1,5 @@
 """
-Citations Builder for CognitRAG v5.
+Citations Builder for Cognitrag v5.
 
 Generates structured vs extracted citations with confidence labels and deep links.
 Conforms to the public.answer_citations schema.

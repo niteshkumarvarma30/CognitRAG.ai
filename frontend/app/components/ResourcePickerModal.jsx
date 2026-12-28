@@ -423,7 +423,7 @@ export default function ResourcePickerModal({
             lineHeight: 1.5
           }}>
             💡 <strong>Privacy-First Bot Invite:</strong> To index a channel, invite the bot inside Slack by typing{" "}
-            <code style={{ background: "rgba(0,0,0,0.4)", padding: "2px 6px", borderRadius: "4px" }}>/invite @CognitRAG</code>.
+            <code style={{ background: "rgba(0,0,0,0.4)", padding: "2px 6px", borderRadius: "4px" }}>/invite @Cognitrag</code>.
             Channels listed below are accessible by your current bot credentials.
           </div>
         )}

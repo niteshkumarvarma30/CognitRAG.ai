@@ -1,5 +1,5 @@
 """
-Tenant resolver — maps a Clerk identity to a CognitRAG tenant row.
+Tenant resolver — maps a Clerk identity to a Cognitrag tenant row.
 
 Solo  → tenant identified by owner_user_id = claims.user_id
 Teams → tenant identified by clerk_org_id  = claims.org_id
@@ -73,7 +73,7 @@ async def resolve_tenant(claims: ClerkClaims) -> ResolvedTenant:
     if not row:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="No CognitRAG workspace found for this identity. "
+            detail="No Cognitrag workspace found for this identity. "
                    "Complete onboarding first.",
         )
 

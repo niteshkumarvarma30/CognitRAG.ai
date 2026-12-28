@@ -4,23 +4,23 @@ import './globals.css'
 import './components.css'
 
 export const metadata = {
-  title: "CognitRAG.ai — Your team's memory, with proof",
-  description: "CognitRAG connects Slack, GitHub, Jira and Notion to give engineering teams verifiable answers with citation proof, whether asked in English or Hinglish.",
-  metadataBase: new URL('https://cognitrag.ai'),
+  title: "Cognitrag — Your team's memory, with proof",
+  description: "Cognitrag connects Slack, GitHub, Jira and Notion to give engineering teams verifiable answers with citation proof, whether asked in English or Hinglish.",
+  metadataBase: new URL('https://cognitrag.com'),
   alternates: {
     canonical: '/'
   },
   openGraph: {
-    title: "CognitRAG.ai — Your team's memory, with proof",
-    description: "CognitRAG connects Slack, GitHub, Jira and Notion to give engineering teams verifiable answers with citation proof.",
-    url: 'https://cognitrag.ai',
-    siteName: 'CognitRAG.ai',
+    title: "Cognitrag — Your team's memory, with proof",
+    description: "Cognitrag connects Slack, GitHub, Jira and Notion to give engineering teams verifiable answers with citation proof.",
+    url: 'https://cognitrag.com',
+    siteName: 'Cognitrag',
     images: [
       {
-        url: 'https://cognitrag.ai/og-image.jpg',
+        url: 'https://cognitrag.com/og-image.jpg',
         width: 1200,
         height: 630,
-        alt: "CognitRAG.ai — Your team's memory, with proof",
+        alt: "Cognitrag — Your team's memory, with proof",
       },
     ],
     locale: 'en_US',
@@ -28,7 +28,7 @@ export const metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: "CognitRAG.ai — Your team's memory, with proof",
+    title: "Cognitrag — Your team's memory, with proof",
     description: "Your team's memory, with proof. Connecting Slack, GitHub, Jira and Notion for Hinglish-speaking engineering teams.",
   },
 }

@@ -1,5 +1,5 @@
 """
-Audit & Compliance API Router for CognitRAG v5.
+Audit & Compliance API Router for Cognitrag v5.
 
 Exposes endpoints for querying public.query_logs and public.answer_citations.
 """

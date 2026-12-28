@@ -1,449 +1,407 @@
 'use client';
 import React, { useState, useEffect } from 'react';
-import { Search, AlertTriangle, ExternalLink, CheckCircle, Info } from 'lucide-react';
-import {
-  SAMPLE_QUESTION,
-  SAMPLE_SOURCES,
-  CONFLICT_NOTICE,
-  SAMPLE_ANSWER_BLOCKS
-} from '@/content/sampleAnswer';
+import { Mic, Volume2, MessageSquare, GitPullRequest, Bug, FileText, CheckCircle2, Shield, Zap, Layers, ArrowRight } from 'lucide-react';
+
+const SOURCES = [
+  { key: 'slack', name: 'Slack', icon: MessageSquare, sample: '#engineering-alerts: live keys injected in staging' },
+  { key: 'github', name: 'GitHub', icon: GitPullRequest, sample: 'PR #4512: decoupled lock in TaskSchedulerImpl' },
+  { key: 'jira', name: 'Jira', icon: Bug, sample: 'BILL-101: linked to PR #45 staging key rotation' },
+  { key: 'notion', name: 'Notion', icon: FileText, sample: 'Q3 PRD: launch date committed for October 15' },
+];
+
+const SETUP_FLOWS = {
+  solo: {
+    label: 'Solo Flow (1 Seat)',
+    subtitle: 'Connect your own 4 apps once and start asking by voice in under 3 minutes.',
+    steps: [
+      { num: '01', title: 'Sign up as Solo', desc: 'Click Start Solo and sign in with the email you use across your work apps.' },
+      { num: '02', title: 'Connect 4 Apps via OAuth', desc: 'Link Slack, GitHub, Jira & Notion from your dashboard in one click each.' },
+      { num: '03', title: 'Pick channels & sync', desc: 'Select only the repos, channels, projects & PRD pages you want indexed.' },
+      { num: '04', title: 'Ask in Chrome Extension', desc: 'Open the Side Panel with the same email, tap Mic, and speak in English or Hinglish.' },
+    ],
+  },
+  teams: {
+    label: 'Teams Admin Flow (10+ Seats)',
+    subtitle: 'Admin connects once for the entire company—members just install the extension & ask.',
+    steps: [
+      { num: '01', title: 'Admin signs up as Teams', desc: 'Founder or Team Lead creates the workspace and completes OAuth for all 4 apps once.' },
+      { num: '02', title: 'Invite bot & pick sources', desc: 'Invite @Cognitrag into public or private Slack channels and pick repos, Jira & Notion.' },
+      { num: '03', title: 'Grant member access', desc: 'Track logged-in teammates in the Teams Admin Console and grant Admin or Member roles.' },
+      { num: '04', title: 'Team speaks & verifies', desc: 'Members install Chrome Extension with their work email—private channels stay blocked automatically.' },
+    ],
+  },
+};
 
 export default function ClaimDemo() {
-  const [query, setQuery] = useState(SAMPLE_QUESTION);
-  const [isSearching, setIsSearching] = useState(false);
-  const [hasSearched, setHasSearched] = useState(true);
-  const [selectedSource, setSelectedSource] = useState(SAMPLE_SOURCES[0]);
-  const [customQueryWarning, setCustomQueryWarning] = useState(false);
+  const [pulseIdx, setPulseIdx] = useState(0);
+  const [flowMode, setFlowMode] = useState('solo');
 
-  const handleQueryChange = (e) => {
-    const val = e.target.value;
-    setQuery(val);
-    if (val.trim() !== SAMPLE_QUESTION.trim()) {
-      setCustomQueryWarning(true);
-    } else {
-      setCustomQueryWarning(false);
-    }
-  };
+  useEffect(() => {
+    const id = setInterval(() => {
+      setPulseIdx((prev) => (prev + 1) % SOURCES.length);
+    }, 1800);
+    return () => clearInterval(id);
+  }, []);
 
-  const handleAsk = (e) => {
-    e.preventDefault();
-    if (query.trim() !== SAMPLE_QUESTION.trim()) {
-      setCustomQueryWarning(true);
-      return;
-    }
-
-    setCustomQueryWarning(false);
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const delay = prefersReducedMotion ? 0 : 700;
-
-    setIsSearching(true);
-    setHasSearched(false);
-
-    setTimeout(() => {
-      setIsSearching(false);
-      setHasSearched(true);
-      setSelectedSource(SAMPLE_SOURCES[0]);
-    }, delay);
-  };
-
-  const handleSelectSourceById = (sourceId) => {
-    if (sourceId === 'conflict-spec') {
-      setSelectedSource(CONFLICT_NOTICE);
-    } else {
-      const src = SAMPLE_SOURCES.find((s) => s.id === sourceId);
-      if (src) setSelectedSource(src);
-    }
-  };
+  const active = SOURCES[pulseIdx];
 
   return (
-    <section id="demo" style={{
-      padding: '48px 0 64px',
-      borderTop: '1px solid var(--line)',
-      borderBottom: '1px solid var(--line)',
-      backgroundColor: 'var(--bg2)'
-    }}>
+    <>
+    <section id="demo" style={{ padding: '72px 0', backgroundColor: 'transparent' }}>
       <div className="landing-container">
-        {/* Section Intro */}
-        <div style={{ textAlign: 'center', marginBottom: '32px' }}>
-          <div style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '6px',
-            backgroundColor: 'rgba(129, 140, 248, 0.12)',
-            color: 'var(--ind)',
-            padding: '4px 10px',
-            borderRadius: '16px',
-            fontSize: '0.78rem',
-            fontWeight: 600,
-            textTransform: 'uppercase',
-            letterSpacing: '0.04em',
-            marginBottom: '12px'
+        {/* Heading */}
+        <div style={{ textAlign: 'center', maxWidth: '680px', margin: '0 auto 24px' }}>
+          <h2 style={{
+            fontSize: 'clamp(1.65rem, 3vw, 2.3rem)',
+            letterSpacing: '-0.03em',
+            lineHeight: 1.15,
+            color: '#111616',
+            margin: '0 0 10px',
+            fontWeight: 700
           }}>
-            Interactive Demo &bull; Static Sample Data
-          </div>
-          <h2 className="font-serif-headline" style={{
-            fontSize: 'clamp(1.8rem, 3.5vw, 2.5rem)',
-            color: 'var(--ink)',
-            margin: '0 0 8px 0',
-            fontWeight: 400
-          }}>
-            Ask once. Trace every sentence to its source.
+            One spoken question. Four systems searched in parallel.
           </h2>
-          <p style={{
-            color: 'var(--mute)',
-            fontSize: '0.98rem',
-            maxWidth: '620px',
-            margin: '0 auto'
-          }}>
-            Click any colored claim chip below to inspect the verified evidence snippet from Jira, GitHub, Slack or Notion.
+          <p style={{ margin: 0, fontSize: '0.96rem', color: '#0A0A0A', lineHeight: 1.55 }}>
+            Your voice hits Slack, GitHub, Jira, and Notion simultaneously—returning one verified spoken answer with clickable source links.
           </p>
         </div>
 
-        {/* Demo Box */}
-        <div style={{
-          backgroundColor: 'var(--bg)',
-          border: '1px solid var(--line)',
-          borderRadius: '12px',
-          overflow: 'hidden',
-          boxShadow: '0 8px 24px rgba(0, 0, 0, 0.15)'
-        }}>
-          {/* Search Header / Form */}
-          <form onSubmit={handleAsk} style={{
-            display: 'flex',
+        {/* Signature Voice -> 4-Node Animated Flow (Bold Editorial Style) */}
+        <div style={{ position: 'relative' }}>
+          <div style={{
+            backgroundColor: '#FFFFFF',
+            border: '2px solid #111616',
+            borderRadius: '18px',
+            padding: '26px 24px 36px',
+            display: 'grid',
+            gridTemplateColumns: 'minmax(170px, 0.8fr) auto minmax(260px, 1.3fr) auto minmax(220px, 1fr)',
+            gap: '16px',
             alignItems: 'center',
-            borderBottom: '1px solid var(--line)',
-            padding: '12px 16px',
-            gap: '12px',
-            backgroundColor: 'var(--bg2)'
+            boxShadow: '6px 6px 0 #111616'
           }}>
-            <Search size={18} style={{ color: 'var(--mute)', flexShrink: 0 }} />
-            <input
-              type="text"
-              value={query}
-              onChange={handleQueryChange}
-              aria-label="Ask CognitRAG a question"
-              style={{
-                flex: 1,
-                border: 'none',
-                background: 'transparent',
-                color: 'var(--ink)',
-                fontSize: '0.95rem',
-                outline: 'none',
-                fontFamily: 'inherit'
-              }}
-            />
-            {query.trim() !== SAMPLE_QUESTION.trim() && (
-              <button
-                type="button"
-                onClick={() => {
-                  setQuery(SAMPLE_QUESTION);
-                  setCustomQueryWarning(false);
-                }}
+          {/* LEFT: Pulsing Voice Node */}
+          <div style={{
+            backgroundColor: '#FFFFFF',
+            border: '1.5px solid #05AD98',
+            borderRadius: '14px',
+            padding: '18px 14px',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            gap: '10px',
+            textAlign: 'center',
+            position: 'relative',
+            boxShadow: '0 8px 24px rgba(5, 173, 152, 0.12)'
+          }}>
+            <div style={{ position: 'relative', width: 48, height: 48, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <span
+                className="vichy-pulse-ring"
                 style={{
-                  background: 'none',
-                  border: '1px solid var(--line)',
-                  borderRadius: '4px',
-                  color: 'var(--mute)',
-                  fontSize: '0.75rem',
-                  padding: '4px 8px',
-                  cursor: 'pointer'
+                  position: 'absolute',
+                  inset: 0,
+                  borderRadius: '50%',
+                  border: '2px solid #05AD98'
                 }}
-              >
-                Reset sample
-              </button>
-            )}
-            <button
-              type="submit"
-              disabled={isSearching}
-              style={{
-                backgroundColor: 'var(--ind)',
-                color: '#FFFFFF',
-                border: 'none',
-                borderRadius: '6px',
-                padding: '8px 16px',
-                fontSize: '0.85rem',
-                fontWeight: 600,
-                cursor: isSearching ? 'wait' : 'pointer',
-                whiteSpace: 'nowrap'
-              }}
-            >
-              {isSearching ? 'Searching…' : 'Ask CognitRAG'}
-            </button>
-          </form>
-
-          {/* Custom Question Warning */}
-          {customQueryWarning && (
-            <div style={{
-              padding: '10px 16px',
-              backgroundColor: 'rgba(245, 158, 11, 0.1)',
-              borderBottom: '1px solid var(--am)',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              fontSize: '0.85rem',
-              color: 'var(--am)'
-            }}>
-              <AlertTriangle size={16} />
-              <span>This demo answers one sample question. Request early access to try your own team&apos;s sources.</span>
-            </div>
-          )}
-
-          {/* Searching Status Indicator */}
-          {isSearching && (
-            <div
-              aria-live="polite"
-              style={{
-                padding: '36px 20px',
-                textAlign: 'center',
-                color: 'var(--mute)',
-                fontSize: '0.95rem'
-              }}
-            >
-              Searching Slack, Jira, GitHub and Notion…
-            </div>
-          )}
-
-          {/* Answer + Evidence Two-Column View */}
-          {hasSearched && !isSearching && (
-            <div style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))',
-              divideX: '1px solid var(--line)'
-            }}>
-              {/* Left: Generated Answer with Claim Chips */}
-              <div
-                aria-live="polite"
-                style={{
-                  padding: '24px 20px',
-                  borderRight: '1px solid var(--line)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '16px'
-                }}
-              >
-                <div style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between'
-                }}>
-                  <span style={{
-                    fontSize: '0.8rem',
-                    fontWeight: 600,
-                    textTransform: 'uppercase',
-                    color: 'var(--mute)',
-                    letterSpacing: '0.04em'
-                  }}>
-                    Synthesized Answer
-                  </span>
-                  <span style={{
-                    fontSize: '0.75rem',
-                    color: 'var(--em)',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '4px'
-                  }}>
-                    <CheckCircle size={14} /> 4 citations verified
-                  </span>
-                </div>
-
-                <div style={{
-                  fontSize: '0.95rem',
-                  lineHeight: 1.8,
-                  color: 'var(--ink)'
-                }}>
-                  {SAMPLE_ANSWER_BLOCKS.map((block, idx) => (
-                    <span key={idx}>
-                      {block.text}
-                      {block.chips.map((chip) => {
-                        const isSelected = selectedSource?.id === chip.sourceId;
-                        let chipColor = 'var(--em)';
-                        let chipBg = 'rgba(34, 197, 94, 0.12)';
-                        if (chip.tier === 'extracted') {
-                          chipColor = 'var(--cy)';
-                          chipBg = 'rgba(56, 189, 248, 0.12)';
-                        } else if (chip.tier === 'outdated') {
-                          chipColor = 'var(--am)';
-                          chipBg = 'rgba(245, 158, 11, 0.12)';
-                        }
-
-                        return (
-                          <button
-                            key={chip.sourceId}
-                            onClick={() => handleSelectSourceById(chip.sourceId)}
-                            aria-pressed={isSelected}
-                            aria-label={chip.label}
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '4px',
-                              padding: '2px 7px',
-                              margin: '0 3px',
-                              borderRadius: '4px',
-                              border: isSelected ? `1.5px solid ${chipColor}` : '1px solid transparent',
-                              backgroundColor: chipBg,
-                              color: chipColor,
-                              fontSize: '0.78rem',
-                              fontWeight: 600,
-                              cursor: 'pointer',
-                              verticalAlign: 'baseline',
-                              fontFamily: 'inherit'
-                            }}
-                          >
-                            [{chip.label}]
-                          </button>
-                        );
-                      })}
-                    </span>
-                  ))}
-                </div>
-
-                {/* Conflict Notice Trigger Chip */}
-                <div style={{
-                  marginTop: '12px',
-                  padding: '10px 12px',
-                  borderRadius: '6px',
-                  backgroundColor: 'rgba(245, 158, 11, 0.08)',
-                  border: '1px solid rgba(245, 158, 11, 0.25)',
-                  display: 'flex',
-                  alignItems: 'flex-start',
-                  justifyContent: 'space-between',
-                  gap: '8px'
-                }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--am)' }}>
-                    <AlertTriangle size={16} style={{ flexShrink: 0 }} />
-                    <span style={{ fontSize: '0.82rem', fontWeight: 600 }}>
-                      Notice: 1 conflicting doc detected between Notion &amp; GitHub PR
-                    </span>
-                  </div>
-                  <button
-                    onClick={() => handleSelectSourceById('conflict-spec')}
-                    aria-pressed={selectedSource?.id === 'conflict-spec'}
-                    style={{
-                      backgroundColor: 'transparent',
-                      border: '1px solid var(--am)',
-                      borderRadius: '4px',
-                      color: 'var(--am)',
-                      fontSize: '0.75rem',
-                      padding: '3px 8px',
-                      cursor: 'pointer',
-                      whiteSpace: 'nowrap'
-                    }}
-                  >
-                    Inspect Conflict
-                  </button>
-                </div>
-              </div>
-
-              {/* Right: Evidence Inspector Panel */}
+              />
               <div style={{
-                padding: '24px 20px',
-                backgroundColor: 'var(--bg2)',
+                width: 44,
+                height: 44,
+                borderRadius: '50%',
+                backgroundColor: '#05AD98',
+                color: '#FFFFFF',
                 display: 'flex',
-                flexDirection: 'column',
-                gap: '14px'
+                alignItems: 'center',
+                justifyContent: 'center'
               }}>
-                <div style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between'
-                }}>
-                  <span style={{
-                    fontSize: '0.8rem',
-                    fontWeight: 600,
-                    textTransform: 'uppercase',
-                    color: 'var(--mute)',
-                    letterSpacing: '0.04em'
-                  }}>
-                    Evidence Inspector
-                  </span>
-                  {selectedSource && (
-                    <span style={{
-                      fontSize: '0.75rem',
-                      fontWeight: 600,
-                      padding: '2px 8px',
-                      borderRadius: '4px',
-                      color: selectedSource.color,
-                      border: `1px solid ${selectedSource.color}`
-                    }}>
-                      {selectedSource.tierName}
-                    </span>
-                  )}
-                </div>
-
-                {selectedSource ? (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                    <div>
-                      <div style={{
-                        fontSize: '1rem',
-                        fontWeight: 600,
-                        color: 'var(--ink)',
-                        marginBottom: '4px'
-                      }}>
-                        {selectedSource.title}
-                      </div>
-                      <div style={{ fontSize: '0.8rem', color: 'var(--mute)' }}>
-                        {selectedSource.author ? `${selectedSource.author} • ` : ''}{selectedSource.date}
-                      </div>
-                    </div>
-
-                    <div style={{
-                      backgroundColor: 'var(--bg)',
-                      border: '1px solid var(--line)',
-                      borderRadius: '6px',
-                      padding: '12px',
-                      fontSize: '0.88rem',
-                      lineHeight: 1.6,
-                      color: 'var(--ink)',
-                      fontFamily: 'monospace'
-                    }}>
-                      {selectedSource.snippet}
-                    </div>
-
-                    <div style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '6px',
-                      fontSize: '0.78rem',
-                      color: 'var(--mute)'
-                    }}>
-                      <Info size={14} />
-                      <span>Retrieved using tenant audience access rules. Withheld sources are never exposed.</span>
-                    </div>
-                  </div>
-                ) : (
-                  <div style={{ color: 'var(--mute)', fontSize: '0.88rem' }}>
-                    Select a source chip to view exact citation evidence.
-                  </div>
-                )}
+                <Mic size={20} />
               </div>
             </div>
-          )}
-        </div>
+            <div style={{ fontWeight: 700, fontSize: '0.88rem', color: '#111616' }}>Voice Input</div>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '2px', height: 14 }}>
+              {[0.5, 1, 0.7, 0.95, 0.55].map((h, i) => (
+                <span key={i} className="vichy-wave-bar" style={{ height: `${Math.round(14 * h)}px` }} />
+              ))}
+            </div>
+            <div style={{ fontSize: '0.72rem', color: '#0A0A0A' }}>English &amp; Hinglish</div>
+          </div>
 
-        {/* Legend */}
-        <div style={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          justifyContent: 'center',
-          gap: '20px',
-          marginTop: '20px',
-          fontSize: '0.82rem',
-          color: 'var(--mute)'
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: 'var(--em)' }} />
-            <span>Green = Structured (Read from tool)</span>
+          {/* Animated SVG Connector 1 */}
+          <svg width="36" height="24" viewBox="0 0 36 24" aria-hidden="true" style={{ flexShrink: 0 }}>
+            <line x1="0" y1="12" x2="32" y2="12" stroke="#05AD98" strokeWidth="2" className="vichy-flow-line" />
+            <circle cx="32" cy="12" r="3.5" fill="#05AD98" />
+          </svg>
+
+          {/* CENTER: 4 Animated Integration Cards */}
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+            {SOURCES.map((s, idx) => {
+              const Icon = s.icon;
+              const isActive = idx === pulseIdx;
+              return (
+                <button
+                  key={s.key}
+                  type="button"
+                  onClick={() => setPulseIdx(idx)}
+                  style={{
+                    textAlign: 'left',
+                    cursor: 'pointer',
+                    backgroundColor: isActive ? '#E6F7F5' : '#FFFFFF',
+                    border: isActive ? '1.5px solid #05AD98' : '1px solid #BBBFBF',
+                    borderRadius: '11px',
+                    padding: '12px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '6px',
+                    transition: 'all 0.25s ease',
+                    boxShadow: isActive ? '0 6px 18px rgba(5, 173, 152, 0.16)' : 'none'
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontWeight: 700, fontSize: '0.84rem', color: '#111616' }}>
+                      <Icon size={15} color={isActive ? '#05AD98' : '#878787'} />
+                      {s.name}
+                    </span>
+                    <span style={{
+                      width: 8,
+                      height: 8,
+                      borderRadius: '50%',
+                      backgroundColor: isActive ? '#05AD98' : '#BBBFBF'
+                    }} />
+                  </div>
+                  <div style={{ fontSize: '0.71rem', color: isActive ? '#048F7D' : '#878787', lineHeight: 1.35 }}>
+                    {isActive ? 'Matched & linked' : 'Parallel search'}
+                  </div>
+                </button>
+              );
+            })}
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: 'var(--cy)' }} />
-            <span>Cyan = Extracted (Inferred from text)</span>
+
+          {/* Animated SVG Connector 2 */}
+          <svg width="36" height="24" viewBox="0 0 36 24" aria-hidden="true" style={{ flexShrink: 0 }}>
+            <line x1="0" y1="12" x2="32" y2="12" stroke="#05AD98" strokeWidth="2" className="vichy-flow-line" />
+            <circle cx="32" cy="12" r="3.5" fill="#05AD98" />
+          </svg>
+
+          {/* RIGHT: Verified Spoken Output Card */}
+          <div style={{
+            backgroundColor: '#FFFFFF',
+            border: '1px solid #BBBFBF',
+            borderRadius: '14px',
+            padding: '16px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '8px',
+            boxShadow: '0 4px 14px rgba(17, 22, 22, 0.05)'
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.74rem', fontWeight: 700, color: '#05AD98' }}>
+              <Volume2 size={14} />
+              Spoken Answer + Proof
+            </div>
+            <div style={{ fontSize: '0.8rem', fontWeight: 600, color: '#111616', lineHeight: 1.4 }}>
+              {active.sample}
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '0.71rem', color: '#0A0A0A' }}>
+              <CheckCircle2 size={13} color="#05AD98" />
+              Active source: <strong style={{ color: '#111616' }}>{active.name}</strong>
+            </div>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: 'var(--am)' }} />
-            <span>Amber = Conflicting or outdated</span>
+          </div>
+          {/* Yellow Editorial Step 3 Badge */}
+          <div style={{ position: 'relative', marginTop: '-22px', marginLeft: '24px', zIndex: 3, width: 'fit-content' }}>
+            <span style={{
+              display: 'inline-block',
+              background: '#0d1b22',
+              color: '#FFFFFF',
+              fontSize: '0.7rem',
+              fontWeight: 800,
+              padding: '3px 10px',
+              borderRadius: '7px 7px 0 0',
+              border: '2px solid #111616',
+              borderBottom: 'none'
+            }}>Step 3</span>
+            <div style={{
+              background: '#A7F3D0',
+              color: '#111616',
+              fontSize: '0.95rem',
+              fontWeight: 800,
+              padding: '8px 14px',
+              borderRadius: '0 9px 9px 9px',
+              border: '2px solid #111616',
+              boxShadow: '3px 3px 0 #111616'
+            }}>
+              All 4 apps searched simultaneously
+            </div>
           </div>
         </div>
       </div>
     </section>
+
+    <section id="how-to-connect" style={{ padding: '72px 0', backgroundColor: 'transparent' }}>
+      <div className="landing-container">
+        <div style={{ textAlign: 'center', maxWidth: '680px', margin: '0 auto 30px' }}>
+          <h2 style={{
+            fontSize: 'clamp(1.6rem, 2.8vw, 2.2rem)',
+            letterSpacing: '-0.03em',
+            lineHeight: 1.15,
+            color: '#111616',
+            margin: '0 0 10px',
+            fontWeight: 700
+          }}>
+            Set up once. Ask from every tab.
+          </h2>
+          <p style={{ margin: 0, fontSize: '0.95rem', color: '#0A0A0A', lineHeight: 1.55 }}>
+            {SETUP_FLOWS[flowMode].subtitle}
+          </p>
+        </div>
+
+        {/* How to Connect Flow: Solo vs Teams Admin (Bold Editorial Style) */}
+        <div style={{ position: 'relative', marginBottom: '28px' }}>
+          <div style={{
+            backgroundColor: '#FFFFFF',
+            border: '2px solid #111616',
+            borderRadius: '18px',
+            padding: '24px 24px 36px',
+            boxShadow: '6px 6px 0 #111616'
+          }}>
+          <div style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '12px',
+            marginBottom: '14px'
+          }}>
+            <div>
+              <div style={{ fontSize: '0.84rem', color: '#0A0A0A' }}>
+                {SETUP_FLOWS[flowMode].subtitle}
+              </div>
+            </div>
+            <div style={{
+              display: 'inline-flex',
+              background: '#FFFFFF',
+              border: '1px solid #BBBFBF',
+              borderRadius: '10px',
+              padding: '3px',
+              gap: '4px'
+            }}>
+              {['solo', 'teams'].map((mode) => (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => setFlowMode(mode)}
+                  style={{
+                    border: 'none',
+                    borderRadius: '7px',
+                    padding: '6px 12px',
+                    fontSize: '0.76rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    backgroundColor: flowMode === mode ? '#05AD98' : 'transparent',
+                    color: flowMode === mode ? '#FFFFFF' : '#555A5A',
+                    transition: 'all 0.15s ease'
+                  }}
+                >
+                  {mode === 'solo' ? 'Solo Setup' : 'Teams Admin Setup'}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+            gap: '12px'
+          }}>
+            {SETUP_FLOWS[flowMode].steps.map((st, idx) => (
+              <div key={st.num} style={{
+                position: 'relative',
+                backgroundColor: '#FFFFFF',
+                border: flowMode === 'teams' && idx === 2 ? '1.5px solid #05AD98' : '1px solid #BBBFBF',
+                borderRadius: '12px',
+                padding: '14px 16px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '4px'
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <span style={{ fontSize: '0.72rem', fontWeight: 800, color: '#05AD98' }}>{st.num}</span>
+                  {idx < 3 && <ArrowRight size={13} color="#05AD98" aria-hidden="true" />}
+                </div>
+                <div style={{ fontWeight: 700, fontSize: '0.9rem', color: '#111616' }}>{st.title}</div>
+                <div style={{ fontSize: '0.79rem', color: '#0A0A0A', lineHeight: 1.45 }}>{st.desc}</div>
+              </div>
+            ))}
+          </div>
+          </div>
+          {/* Yellow Editorial Step 4 Badge */}
+          <div style={{ position: 'relative', marginTop: '-22px', marginLeft: '24px', zIndex: 3, width: 'fit-content' }}>
+            <span style={{
+              display: 'inline-block',
+              background: '#0d1b22',
+              color: '#FFFFFF',
+              fontSize: '0.7rem',
+              fontWeight: 800,
+              padding: '3px 10px',
+              borderRadius: '7px 7px 0 0',
+              border: '2px solid #111616',
+              borderBottom: 'none'
+            }}>Step 4</span>
+            <div style={{
+              background: '#A7F3D0',
+              color: '#111616',
+              fontSize: '0.95rem',
+              fontWeight: 800,
+              padding: '8px 14px',
+              borderRadius: '0 9px 9px 9px',
+              border: '2px solid #111616',
+              boxShadow: '3px 3px 0 #111616'
+            }}>
+              Solo or Teams live in under 3 minutes!
+            </div>
+          </div>
+        </div>
+
+        {/* Compact Capability Row */}
+        <div style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+          gap: '14px'
+        }}>
+          {[
+            { icon: Zap, title: 'Fast-Path Voice', desc: 'Parallel retrieval skips slow routing hops for snappy spoken replies.' },
+            { icon: Layers, title: 'Cross-System Graph', desc: 'Follows links across PRs, tickets, incidents, and docs automatically.' },
+            { icon: Shield, title: 'Fail-Closed ACLs', desc: 'Private channels stay restricted to authorized team members only.' },
+          ].map(({ icon: Icon, title, desc }) => (
+            <div key={title} style={{
+              backgroundColor: '#F7F9F9',
+              border: '1px solid #DCE0E0',
+              borderRadius: '12px',
+              padding: '16px 18px',
+              display: 'flex',
+              gap: '12px',
+              alignItems: 'flex-start'
+            }}>
+              <div style={{
+                width: 32,
+                height: 32,
+                borderRadius: '8px',
+                backgroundColor: '#E6F7F5',
+                color: '#05AD98',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0
+              }}>
+                <Icon size={16} />
+              </div>
+              <div>
+                <div style={{ fontWeight: 700, fontSize: '0.9rem', color: '#111616', marginBottom: '2px' }}>{title}</div>
+                <div style={{ fontSize: '0.8rem', color: '#0A0A0A', lineHeight: 1.45 }}>{desc}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+    </>
   );
 }

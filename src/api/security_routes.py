@@ -23,7 +23,7 @@ async def list_workspace_users(
     admin_db = supabase_manager.get_admin_client()
     workspace_id = workspace_context["workspace_id"]
     
-    res = admin_db.table("workspace_memberships")\
+    res = admin_db.table("workspace_members")\
         .select("user_id, role, created_at")\
         .eq("workspace_id", workspace_id)\
         .execute()
@@ -52,7 +52,7 @@ async def invite_user(
     
     # Insert membership
     try:
-        admin_db.table("workspace_memberships").insert({
+        admin_db.table("workspace_members").insert({
             "workspace_id": workspace_id,
             "user_id": mock_user_id,
             "role": invite.role
@@ -87,7 +87,7 @@ async def update_user_role(
     
     admin_db = supabase_manager.get_admin_client()
     
-    res = admin_db.table("workspace_memberships")\
+    res = admin_db.table("workspace_members")\
         .update({"role": update.role})\
         .eq("workspace_id", workspace_id)\
         .eq("user_id", user_id)\

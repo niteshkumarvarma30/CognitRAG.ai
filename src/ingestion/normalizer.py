@@ -1,5 +1,5 @@
 """
-CognitRAG v2 — Normalized Ingestion Object
+Cognitrag v2 — Normalized Ingestion Object
 Every connector (Slack, GitHub, Jira, Notion, Drive, Meeting) maps its
 raw data to this standard schema before anything else runs.
 """

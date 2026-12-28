@@ -28,7 +28,7 @@ async def lifespan(app: FastAPI):
     yield
 
 app = FastAPI(
-    title="CognitRAG v5 API",
+    title="Cognitrag v5 API",
     description="Multilingual GraphRAG Company Brain — Permission-aware retrieval, fail-closed security, and citation audit",
     version="5.0.0",
     lifespan=lifespan
@@ -61,7 +61,7 @@ app.include_router(feedback_router)
 def health_check():
     return {
         "status": "ok",
-        "service": "CognitRAG v2 — Company Brain",
+        "service": "Cognitrag v2 — Company Brain",
         "version": "2.0.0"
     }
 

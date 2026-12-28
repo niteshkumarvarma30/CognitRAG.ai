@@ -24,13 +24,12 @@ export default function AdminDashboardPage() {
   const isSuperAdmin = allEmails.includes(SUPERADMIN_EMAIL.toLowerCase().trim());
   const userEmail = allEmails.find(e => e === SUPERADMIN_EMAIL) || allEmails[0] || '';
 
-  // Auto-redirect non-admin accounts directly to Ask Brain
+  // Auto-redirect non-admin accounts directly to Workspace Integrations
   useEffect(() => {
     if (!isLoaded || !user || allEmails.length === 0) return;
 
     if (!isSuperAdmin) {
-      console.warn("Non-founder account accessed /dashboard. Redirecting to Ask Brain.");
-      router.replace('/ask');
+      router.replace('/integrations');
     }
   }, [isLoaded, user, allEmails.length, isSuperAdmin, router]);
 
@@ -144,19 +143,19 @@ export default function AdminDashboardPage() {
           }}>
             Current Authenticated User: <strong style={{ color: 'var(--text-primary)' }}>{userEmail || 'Unauthenticated'}</strong>
           </div>
-          <Link href="/ask" style={{ textDecoration: 'none' }}>
+          <Link href="/integrations" style={{ textDecoration: 'none' }}>
             <button style={{
               width: '100%',
               padding: '12px',
               borderRadius: '12px',
-              background: 'linear-gradient(135deg, #6366f1, #4f46e5)',
+              background: '#05AD98',
               color: '#fff',
               border: 'none',
               fontWeight: 700,
               fontSize: '0.875rem',
               cursor: 'pointer'
             }}>
-              Go to Ask Brain Workspace
+              Go to Workspace Integrations
             </button>
           </Link>
         </div>
@@ -187,10 +186,10 @@ export default function AdminDashboardPage() {
             </span>
           </div>
           <h1 style={{ fontSize: '1.75rem', fontWeight: 800, color: 'var(--text-primary)', marginTop: '6px', letterSpacing: '-0.02em' }}>
-            CognitRAG Commercial Telemetry
+            Cognitrag Commercial Telemetry
           </h1>
           <p style={{ fontSize: '0.875rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
-            Real-time tracking of active user accounts, subscriptions (Solo $29 / Teams $99), AI compute spend, and knowledge footprint.
+            Real-time tracking of active user accounts, subscriptions (Solo $4 / Teams $19), AI compute spend, and knowledge footprint.
           </p>
         </div>
 
@@ -302,18 +301,18 @@ export default function AdminDashboardPage() {
               Commercial SaaS Tiers & Subscription Governance
             </h2>
             <p style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
-              Unified Company Brain subscriptions: Solo ($29/mo), Teams ($99/mo), and Enterprise.
+              Unified Cognitrag Workspace subscriptions: Solo ($4/mo), Teams ($19/mo), and Enterprise.
             </p>
           </div>
           <div style={{ display: 'flex', gap: '8px' }}>
-            <Link href="/ask" style={{ textDecoration: 'none' }}>
+            <Link href="/founder/solo" style={{ textDecoration: 'none' }}>
               <button style={{ 
                 display: 'flex', alignItems: 'center', gap: '6px', padding: '6px 14px', 
-                background: 'linear-gradient(135deg, #6366f1, #4f46e5)', border: 'none', 
+                background: '#05AD98', border: 'none', 
                 borderRadius: 'var(--radius-sm)', fontSize: '0.75rem', fontWeight: 650, 
                 color: '#fff', cursor: 'pointer' 
               }}>
-                <MessageSquare size={13} /> Ask Brain
+                Founder Console
               </button>
             </Link>
             <Link href="/integrations" style={{ textDecoration: 'none' }}>
@@ -339,7 +338,7 @@ export default function AdminDashboardPage() {
                   <Zap size={18} />
                 </div>
                 <div>
-                  <div style={{ fontSize: '0.9375rem', fontWeight: 700, color: 'var(--text-primary)' }}>Solo Plan ($29/mo)</div>
+                  <div style={{ fontSize: '0.9375rem', fontWeight: 700, color: 'var(--text-primary)' }}>Solo Plan ($4/mo)</div>
                   <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>1 User Seat | 2,500 Queries/mo</div>
                 </div>
               </div>
@@ -372,8 +371,8 @@ export default function AdminDashboardPage() {
                   <Building2 size={18} />
                 </div>
                 <div>
-                  <div style={{ fontSize: '0.9375rem', fontWeight: 700, color: 'var(--text-primary)' }}>Teams Plan ($99/mo)</div>
-                  <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>5 Seats (+ $15/seat) | 15k Queries</div>
+                  <div style={{ fontSize: '0.9375rem', fontWeight: 700, color: 'var(--text-primary)' }}>Teams Plan ($19/mo)</div>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>10 Seats | 15k Queries</div>
                 </div>
               </div>
               <span style={{ fontSize: '0.6875rem', fontWeight: 700, color: '#818cf8', background: 'rgba(99, 102, 241, 0.1)', padding: '2px 8px', borderRadius: '4px' }}>
@@ -549,7 +548,7 @@ export default function AdminDashboardPage() {
                             color: isFounder ? '#818cf8' : '#10b981', 
                             border: '1px solid ' + (isFounder ? 'rgba(99, 102, 241, 0.3)' : 'rgba(16, 185, 129, 0.3)')
                           }}>
-                            {isFounder ? 'Founder' : 'Solo Plan ($29/mo)'}
+                            {isFounder ? 'Founder' : 'Solo Plan ($4/mo)'}
                           </span>
                         </td>
                         <td style={{ padding: '12px 14px', fontFamily: 'monospace', color: 'var(--text-secondary)' }}>
@@ -625,7 +624,7 @@ export default function AdminDashboardPage() {
                         fontSize: '0.6875rem', fontWeight: 600, padding: '2px 8px', borderRadius: '4px',
                         background: 'rgba(99, 102, 241, 0.1)', color: '#818cf8'
                       }}>
-                        Company Brain
+                        Cognitrag Workspace
                       </span>
                     </td>
                     <td style={{ padding: '12px 14px' }}>

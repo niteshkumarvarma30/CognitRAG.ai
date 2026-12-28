@@ -136,11 +136,25 @@ def route_query(state):
     print("--- ROUTING QUERY VIA VERTEX AI (GEMINI 2.5 FLASH) ---")
     question = state["question"]
     try:
-        # If question contains Hinglish or Indian languages, translate/normalize with Sarvam
-        if sarvam_client.is_available():
-            normalized = sarvam_client.translate(question)
+        # Only translate Hinglish / Indic queries (skip pure English = 0ms & no mangling)
+        query_lang = state.get("query_language", "en")
+        if query_lang in ("hi-latn", "mixed", "hi"):
+            tr_resp = groq_client.chat.completions.create(
+                model=os.environ.get("ROUTER_MODEL", "openai/gpt-oss-20b"),
+                messages=[{
+                    "role": "user",
+                    "content": (
+                        "Translate this Hinglish engineering query into concise, natural English. "
+                        "Preserve all technical terms, PR numbers, and ticket IDs exactly. "
+                        f"Output ONLY the English sentence.\n\nQuery: {question}"
+                    ),
+                }],
+                temperature=0.0,
+                max_tokens=256,
+            )
+            normalized = (tr_resp.choices[0].message.content or "").strip().strip('"')
             if normalized and normalized != question:
-                print(f"[Sarvam] Query normalized: '{question}' -> '{normalized}'")
+                print(f"[Groq Translate] Query normalized: '{question}' -> '{normalized}'")
                 question = normalized
 
         system_instruction = (
@@ -393,12 +407,11 @@ def graph_expansion(state):
 
 @traceable(name="fuse_and_rerank")
 def fuse_and_rerank(state):
-    print("--- CONTEXT FUSION & SECOND RERANK (Stage 7, 8 & 9) ---")
+    print("--- CONTEXT FUSION (Stage 7 & 8; 2nd rerank removed) ---")
     documents = state.get("documents", [])
     graph_context = state.get("graph_context", "")
-    question = state["question"]
     
-    combined = documents.copy()
+    combined = documents.copy() if isinstance(documents, list) else []
     if graph_context:
         graph_sentences = graph_context.split("\n")
         for sentence in graph_sentences:
@@ -412,15 +425,13 @@ def fuse_and_rerank(state):
                 })
         
     graph_sentence_count = len(graph_context.split('\n')) if graph_context else 0
-    print(f"Fusing {len(documents)} chunks with {graph_sentence_count} graph sentences...")
+    print(f"Fusing {len(documents)} chunks with {graph_sentence_count} graph sentences (no 2nd rerank)...")
     
-    # Second Jina Rerank (returns list of dicts)
-    final_context_list = jina_rerank(question, combined, threshold=0.15)
+    # Cap to max 15 items and extract content strings for the Generator
+    capped = combined[:15]
+    final_context = "\n\n---\n\n".join([doc["content"] for doc in capped])
     
-    # Cap to max 15 items and extract just the content strings for the Generator
-    final_context = "\n\n---\n\n".join([doc["content"] for doc in final_context_list[:15]])
-    
-    return {"documents": final_context, "raw_documents": final_context_list[:15]}
+    return {"documents": final_context, "raw_documents": capped}
 
 
 @traceable(name="load_semantic_context")
@@ -816,7 +827,7 @@ def generate_cached(state):
     # 1. Try to generate a warm, concise conversational response via Vertex AI
     try:
         system_prompt = (
-            "You are CognitRAG, an intelligent Company Brain assistant for enterprises. "
+            "You are Cognitrag, an intelligent Company Brain assistant for enterprises. "
             "You connect and index knowledge across Slack, Jira, GitHub, Notion, and internal company documentation. "
             "Respond warmly, naturally, and concisely (1 to 2 sentences) to the user's greeting or question. "
             "Ask how you can help them navigate their company's documents, engineering tasks, or decisions today."
@@ -835,11 +846,11 @@ def generate_cached(state):
     # 2. Reliable fallback if LLM is unavailable or rate limited
     q_lower = question.lower()
     if any(greet in q_lower for greet in ["hi", "hey", "hello", "morning", "afternoon", "evening"]):
-        fallback = "Hello! I'm CognitRAG, your Company Brain assistant. How can I help you navigate your team's documents, engineering PRs, Jira tickets, or policies today?"
+        fallback = "Hello! I'm Cognitrag, your Company Brain assistant. How can I help you navigate your team's documents, engineering PRs, Jira tickets, or policies today?"
     elif "who are you" in q_lower or "what can you do" in q_lower:
-        fallback = "I am CognitRAG, your Company Brain. I unify company context across your workplace tools—including Slack, Jira, GitHub, and docs—to give you direct, verified answers backed by source citations. How can I assist you today?"
+        fallback = "I am Cognitrag, your Company Brain. I unify company context across your workplace tools—including Slack, Jira, GitHub, and docs—to give you direct, verified answers backed by source citations. How can I assist you today?"
     else:
-        fallback = "Hello! I am CognitRAG, your Company Brain assistant. What company knowledge or questions can I help you find today?"
+        fallback = "Hello! I am Cognitrag, your Company Brain assistant. What company knowledge or questions can I help you find today?"
 
     return {"generation": fallback}
 

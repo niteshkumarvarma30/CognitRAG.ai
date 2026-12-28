@@ -1,5 +1,5 @@
 /**
- * CognitRAG Sample Answer Data Module
+ * Cognitrag Sample Answer Data Module
  * Purely static sample data for public homepage interactive demo.
  * Colour meaning:
  * - Green (--em): Structured data read directly from tools (Jira, GitHub PR merge state)

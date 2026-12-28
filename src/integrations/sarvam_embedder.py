@@ -1,5 +1,5 @@
 """
-CognitRAG v2 — Sarvam Embedder
+Cognitrag v2 — Sarvam Embedder
 Wraps the Sarvam AI embedding API for Hinglish/multilingual content.
 Falls back to intfloat/multilingual-e5 via NVIDIA NIM if Sarvam unavailable.
 """

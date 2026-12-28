@@ -167,7 +167,7 @@ export default function EarlyAccessModal({ isOpen, onClose }) {
                 color: 'var(--ink)',
                 margin: '0 0 6px 0'
               }}>
-                Request access to CognitRAG
+                Request access to Cognitrag
               </h3>
               <p style={{ fontSize: '0.86rem', color: 'var(--mute)', margin: 0, lineHeight: 1.5 }}>
                 We are onboarding engineering teams in batches. Fill out your setup below to join the early access queue.
@@ -339,7 +339,7 @@ export default function EarlyAccessModal({ isOpen, onClose }) {
                 lineHeight: 1.4,
                 paddingTop: '4px'
               }}>
-                By submitting, you agree to receive communications regarding CognitRAG early access. We never sell your contact info.
+                By submitting, you agree to receive communications regarding Cognitrag early access. We never sell your contact info.
               </div>
 
               {/* Submit Button */}

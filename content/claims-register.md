@@ -1,4 +1,4 @@
-# CognitRAG.ai — Claims Register
+# Cognitrag.ai — Claims Register
 
 Every claim made on the public homepage must pass this register. If a claim is not listed here, it cannot appear on the page.
 

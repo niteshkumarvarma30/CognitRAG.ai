@@ -78,7 +78,7 @@ async def notion_callback(code: str, state: str):
     admin_db.table("tenants").upsert({
         "id": uuid_tenant,
         "name": f"User {tenant_id}"
-    }).execute()
+    }, on_conflict="id", ignore_duplicates=True).execute()
     
     # Save the Notion token to the tenant_integrations table!
     admin_db.table("tenant_integrations").upsert({
@@ -160,7 +160,7 @@ async def github_callback(code: str, state: str):
     admin_db.table("tenants").upsert({
         "id": uuid_tenant,
         "name": f"User {tenant_id}"
-    }).execute()
+    }, on_conflict="id", ignore_duplicates=True).execute()
     
     # Fetch GitHub username
     gh_username = "GitHub Account"
@@ -236,7 +236,7 @@ def ingest_github_repo(request: GithubIngestRequest, background_tasks: Backgroun
         raise HTTPException(status_code=zip_resp.status_code, detail="Failed to download repository zipball")
         
     # 2. Extract in memory
-    admin_db.table("tenants").upsert({"id": uuid_tenant, "name": f"User {request.tenant_id}"}).execute()
+    admin_db.table("tenants").upsert({"id": uuid_tenant, "name": f"User {request.tenant_id}"}, on_conflict="id", ignore_duplicates=True).execute()
     db = supabase_manager.get_tenant_client(uuid_tenant)
     
     files_queued = 0
@@ -455,7 +455,7 @@ async def slack_callback(code: str, state: str):
     admin_db.table("tenants").upsert({
         "id": uuid_tenant,
         "name": f"User {tenant_id}"
-    }).execute()
+    }, on_conflict="id", ignore_duplicates=True).execute()
     
     admin_db.table("tenant_integrations").upsert({
         "tenant_id": uuid_tenant,
@@ -520,7 +520,7 @@ async def jira_callback(code: str, state: str):
     admin_db.table("tenants").upsert({
         "id": uuid_tenant,
         "name": f"User {tenant_id}"
-    }).execute()
+    }, on_conflict="id", ignore_duplicates=True).execute()
     
     admin_db.table("tenant_integrations").upsert({
         "tenant_id": uuid_tenant,
@@ -583,7 +583,7 @@ async def gdrive_callback(code: str, state: str):
     admin_db.table("tenants").upsert({
         "id": uuid_tenant,
         "name": f"User {tenant_id}"
-    }).execute()
+    }, on_conflict="id", ignore_duplicates=True).execute()
     
     # Save the Google Drive token
     admin_db.table("tenant_integrations").upsert({
@@ -886,14 +886,27 @@ def get_slack_channels(tenant_id: str):
             s_resp = requests.get(
                 "https://slack.com/api/conversations.list",
                 headers={"Authorization": f"Bearer {token}"},
-                params={"exclude_archived": True, "limit": 100},
+                params={"types": "public_channel,private_channel", "exclude_archived": True, "limit": 100},
                 timeout=12
             )
+            # Fallback to public channels if existing OAuth token lacks groups:read
+            if s_resp.status_code == 200 and not s_resp.json().get("ok") and s_resp.json().get("error") == "missing_scope":
+                s_resp = requests.get(
+                    "https://slack.com/api/conversations.list",
+                    headers={"Authorization": f"Bearer {token}"},
+                    params={"types": "public_channel", "exclude_archived": True, "limit": 100},
+                    timeout=12
+                )
             
             channels = []
             if s_resp.status_code == 200 and s_resp.json().get("ok"):
                 for c in s_resp.json().get("channels", []):
-                    channels.append({"id": c.get("id"), "name": f"#{c.get('name')}", "topic": c.get("topic", {}).get("value", "")})
+                    channels.append({
+                        "id": c.get("id"),
+                        "name": f"#{c.get('name')}",
+                        "topic": c.get("topic", {}).get("value", ""),
+                        "is_private": bool(c.get("is_private", False)),
+                    })
                     
             return {"channels": channels}
         except Exception as e:

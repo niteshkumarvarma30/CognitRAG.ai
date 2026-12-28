@@ -212,25 +212,6 @@ export default function KnowledgeGovernancePage() {
                       </a>
                     )}
                   </div>
-                  <div style={{ display: 'flex', gap: 'var(--space-2)', marginLeft: 'var(--space-6)' }}>
-                    <Button 
-                      variant="outline" 
-                      size="sm" 
-                      onClick={() => handleDeleteDocument(doc)}
-                      disabled={deletingId === doc.id}
-                      style={{ 
-                        color: 'var(--error)', 
-                        borderColor: 'var(--error)',
-                        cursor: deletingId === doc.id ? 'not-allowed' : 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '6px'
-                      }}
-                    >
-                      {deletingId === doc.id ? <Loader2 size={15} className="animate-spin" /> : <X size={16} />}
-                      {deletingId === doc.id ? 'Deleting...' : 'Delete'}
-                    </Button>
-                  </div>
                 </Card>
               ))
             )}

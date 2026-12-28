@@ -1,5 +1,5 @@
 """
-CognitRAG v2 — Slack App (Bolt for Python)
+Cognitrag v2 — Slack App (Bolt for Python)
 Handles /ask slash commands, @mentions, and event subscriptions.
 End users interact with this — they never visit the website.
 """
@@ -32,7 +32,7 @@ handler = SlackRequestHandler(slack_app)
 
 
 def get_tenant_id_from_team(team_id: str) -> str | None:
-    """Resolve Slack team_id to CognitRAG tenant_id."""
+    """Resolve Slack team_id to Cognitrag tenant_id."""
     db = supabase_manager.get_admin_client()
     try:
         result = db.table("tenants")\
@@ -49,13 +49,13 @@ def get_tenant_id_from_team(team_id: str) -> str | None:
 
 def format_slack_response(answer: str, citations: list[dict], contradictions: list[dict]) -> list[dict]:
     """
-    Format CognitRAG response as Slack Block Kit blocks.
+    Format Cognitrag response as Slack Block Kit blocks.
     This is the key UI for end users — claim-level citations in Slack.
     """
     blocks = [
         {
             "type": "section",
-            "text": {"type": "mrkdwn", "text": f"🧠 *CognitRAG:*\n{answer}"}
+            "text": {"type": "mrkdwn", "text": f"🧠 *Cognitrag:*\n{answer}"}
         }
     ]
 

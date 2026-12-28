@@ -1,5 +1,5 @@
 """
-Sources & Audience Management API Router for CognitRAG v5.
+Sources & Audience Management API Router for Cognitrag v5.
 
 Allows workspace admins to configure source containers (channels, repos, projects, pages)
 and their audience boundaries (public vs private, mirrored vs admin_set).

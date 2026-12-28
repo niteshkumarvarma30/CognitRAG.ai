@@ -1,5 +1,5 @@
 """
-RequestContext — Central execution context for every pipeline call in CognitRAG v5.
+RequestContext — Central execution context for every pipeline call in Cognitrag v5.
 
 Carries authenticated tenant, user identity, plan, surface, and permission tokens
 down the entire chain (retrieval, cache, citations, audit logging, ingestion).

@@ -37,22 +37,10 @@ export default function IntegrationsGrid() {
   return (
     <section id="connections" style={{
       padding: '64px 0',
-      backgroundColor: 'var(--bg2)',
-      borderTop: '1px solid var(--line)',
-      borderBottom: '1px solid var(--line)'
+      backgroundColor: 'transparent'
     }}>
       <div className="landing-container">
         <div style={{ textAlign: 'center', marginBottom: '44px' }}>
-          <div style={{
-            fontSize: '0.8rem',
-            fontWeight: 600,
-            textTransform: 'uppercase',
-            color: 'var(--ind)',
-            letterSpacing: '0.04em',
-            marginBottom: '8px'
-          }}>
-            Supported Tools
-          </div>
           <h2 className="font-serif-headline" style={{
             fontSize: 'clamp(1.8rem, 3.5vw, 2.5rem)',
             color: 'var(--ink)',
@@ -67,7 +55,7 @@ export default function IntegrationsGrid() {
             maxWidth: '560px',
             margin: '0 auto'
           }}>
-            CognitRAG connects directly to the four platforms where engineering decisions actually happen.
+            Cognitrag connects directly to the four platforms where engineering decisions actually happen.
           </p>
         </div>
 

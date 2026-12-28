@@ -27,7 +27,7 @@ async def get_me(current_user: UserIdentity = Depends(get_current_user)):
     admin_db = supabase_manager.get_admin_client()
     
     # Get all memberships for the user
-    memberships_res = admin_db.table("workspace_memberships")\
+    memberships_res = admin_db.table("workspace_members")\
         .select("workspace_id, role")\
         .eq("user_id", current_user.user_id)\
         .execute()
@@ -83,7 +83,7 @@ async def create_workspace(workspace: WorkspaceCreate, current_user: UserIdentit
     new_ws = ws_res.data[0]
     
     # 2. Add membership
-    admin_db.table("workspace_memberships").insert({
+    admin_db.table("workspace_members").insert({
         "user_id": current_user.user_id,
         "workspace_id": new_ws["id"],
         "role": "admin"

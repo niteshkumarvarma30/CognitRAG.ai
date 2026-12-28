@@ -1,19 +1,22 @@
 'use client';
 import React, { Suspense, useEffect } from 'react';
 import { SignIn } from "@clerk/nextjs";
-
 import { useSearchParams, useRouter } from 'next/navigation';
 
 function SignInContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const selectedPlan = searchParams.get('plan') || 'teams';
+  const urlPlan = searchParams.get('plan');
+  const selectedPlan = urlPlan === 'teams' ? 'teams' : 'solo';
 
   useEffect(() => {
-    if (typeof window !== 'undefined' && selectedPlan) {
-      localStorage.setItem('cognitrag_plan', selectedPlan);
+    if (typeof window !== 'undefined') {
+      if (urlPlan === 'solo' || urlPlan === 'teams') {
+        localStorage.setItem('cognitrag_plan', urlPlan);
+      }
+      localStorage.removeItem('cognitrag_tenant_id');
     }
-  }, [selectedPlan]);
+  }, [urlPlan]);
 
   return (
     <div style={{
@@ -23,24 +26,16 @@ function SignInContent() {
       alignItems: 'center',
       minHeight: '100vh',
       width: '100vw',
-      background: 'var(--bg, #090d16)',
+      background: 'linear-gradient(180deg, #FFFFFF 0%, #F1F4F4 100%)',
       padding: '24px'
     }}>
-      <div style={{ marginBottom: '20px', textAlign: 'center' }}>
-        <h1 style={{ fontSize: '1.75rem', fontWeight: 700, color: '#f8fafc', marginBottom: '6px' }}>
-          🧠 CognitRAG.ai
-        </h1>
-        <p style={{ color: '#94a3b8', fontSize: '0.9375rem', marginBottom: '14px' }}>
-          Multilingual GraphRAG Company Brain
-        </p>
-
-        {/* Solo vs Teams Tier Toggle */}
+      <div style={{ marginBottom: '18px', textAlign: 'center', maxWidth: '460px' }}>
         <div style={{
           display: 'inline-flex',
-          backgroundColor: 'rgba(255, 255, 255, 0.05)',
+          background: '#FFFFFF',
           padding: '4px',
-          borderRadius: '8px',
-          border: '1px solid rgba(255, 255, 255, 0.1)',
+          borderRadius: '10px',
+          border: '1px solid #BBBFBF',
           gap: '4px'
         }}>
           <button
@@ -49,15 +44,14 @@ function SignInContent() {
               padding: '6px 14px',
               fontSize: '0.82rem',
               fontWeight: selectedPlan === 'solo' ? 700 : 500,
-              color: selectedPlan === 'solo' ? '#FFFFFF' : '#94a3b8',
-              backgroundColor: selectedPlan === 'solo' ? 'var(--ind, #6366f1)' : 'transparent',
+              color: selectedPlan === 'solo' ? '#FFFFFF' : '#878787',
+              backgroundColor: selectedPlan === 'solo' ? '#05AD98' : 'transparent',
               border: 'none',
-              borderRadius: '6px',
-              cursor: 'pointer',
-              transition: 'all 0.15s ease'
+              borderRadius: '7px',
+              cursor: 'pointer'
             }}
           >
-            Solo ($29/mo)
+            Solo ($4/mo)
           </button>
           <button
             onClick={() => router.push('/sign-in?plan=teams')}
@@ -65,24 +59,23 @@ function SignInContent() {
               padding: '6px 14px',
               fontSize: '0.82rem',
               fontWeight: selectedPlan === 'teams' ? 700 : 500,
-              color: selectedPlan === 'teams' ? '#FFFFFF' : '#94a3b8',
-              backgroundColor: selectedPlan === 'teams' ? 'var(--ind, #6366f1)' : 'transparent',
+              color: selectedPlan === 'teams' ? '#FFFFFF' : '#878787',
+              backgroundColor: selectedPlan === 'teams' ? '#05AD98' : 'transparent',
               border: 'none',
-              borderRadius: '6px',
-              cursor: 'pointer',
-              transition: 'all 0.15s ease'
+              borderRadius: '7px',
+              cursor: 'pointer'
             }}
           >
-            Teams ($99/mo)
+            Teams ($19/mo)
           </button>
         </div>
       </div>
 
-      <SignIn 
-        path="/sign-in" 
-        routing="path" 
-        signUpUrl={`/sign-up?plan=${selectedPlan}`} 
-        forceRedirectUrl="/home" 
+      <SignIn
+        path="/sign-in"
+        routing="path"
+        signUpUrl={`/sign-up?plan=${selectedPlan}`}
+        forceRedirectUrl={`/integrations?plan=${selectedPlan}`}
       />
     </div>
   );
@@ -90,7 +83,7 @@ function SignInContent() {
 
 export default function Page() {
   return (
-    <Suspense fallback={<div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '100vh', color: '#fff' }}>Loading...</div>}>
+    <Suspense fallback={<div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '100vh', color: '#0B1920' }}>Loading...</div>}>
       <SignInContent />
     </Suspense>
   );

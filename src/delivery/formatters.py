@@ -93,6 +93,6 @@ def format_github_markdown(
         lines.append("\n</details>")
 
     if query_log_id:
-        lines.append(f"\n<sub>Audit ID: `{query_log_id}` • Verified by CognitRAG.ai</sub>")
+        lines.append(f"\n<sub>Audit ID: `{query_log_id}` • Verified by Cognitrag.ai</sub>")
 
     return "\n".join(lines)

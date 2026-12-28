@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cognitrag</title>
+  <link rel="stylesheet" href="sidepanel.css" />
+</head>
+<body>
+  <!-- Minimal Header: Cognitrag + Login/Sign Up + Settings -->
+  <header class="header">
+    <h1 style="margin:0;font-size:17px;font-weight:800;letter-spacing:-0.03em;color:#111616;">Cognitrag</h1>
+    <div style="display:flex;gap:6px;align-items:center;">
+      <button id="headerAuthBtn" class="btn primary" style="padding:5px 10px;font-size:11px;">Login / Sign Up</button>
+      <button id="settingsToggle" class="icon-btn hidden" title="Settings">⚙️</button>
+    </div>
+  </header>
+
+  <!-- Settings Popup (Dark Obsidian-Teal) -->
+  <section id="settingsPanel" class="card hidden">
+    <label>Environment</label>
+    <select id="envSelect">
+      <option value="local">Localhost (http://localhost:8000)</option>
+      <option value="prod">Production (Cloud Run)</option>
+    </select>
+
+    <label>Role / Access Level (Local Test)</label>
+    <select id="roleSelect">
+      <option value="member">Team Member (public only)</option>
+      <option value="admin">Admin / Exec (public + admin)</option>
+    </select>
+
+    <div class="row">
+      <button id="saveSettingsBtn" class="btn primary">Save</button>
+      <button id="logoutBtn" class="btn secondary hidden">Log Out</button>
+    </div>
+    <p id="settingsStatus" class="status-text"></p>
+  </section>
+
+  <!-- Workspace Name Badge (Shown automatically after grant/login) -->
+  <div id="workspaceBanner" class="hidden" style="margin:6px 12px 0;padding:5px 10px;border-radius:8px;background:#E6F9F2;border:1px solid #05AD98;color:#0A0A0A;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:space-between;">
+    <span id="workspaceNameText">Workspace</span>
+    <span id="workspaceRoleText" style="font-size:10px;color:#048F7D;text-transform:uppercase;"></span>
+  </div>
+
+  <!-- Multi-step Auth Gate: Solo/Teams -> Team Admin/Member -> Log In / Sign Up -->
+  <section id="authGate" class="card hidden" style="background:linear-gradient(160deg,#0d1b22 0%,#102a2a 100%);border:1.5px solid #234b4a;color:#f8fafc;">
+    <!-- Step 1: Choose Solo or Teams -->
+    <div id="authStepPlan" style="display:flex;flex-direction:column;gap:8px;">
+      <div style="font-size:13px;font-weight:700;color:#ffffff;">Welcome to Cognitrag</div>
+      <p style="margin:0;font-size:11px;color:#cbd5e1;line-height:1.45;">
+        Select your account type to continue:
+      </p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <button id="chooseSoloBtn" class="btn secondary" style="padding:10px 8px;background:#0f172a;color:#f8fafc;border:1.5px solid #285250;font-weight:700;">
+          Solo
+        </button>
+        <button id="chooseTeamsBtn" class="btn primary" style="padding:10px 8px;font-weight:700;">
+          Teams
+        </button>
+      </div>
+    </div>
+
+    <!-- Step 2: Teams -> Choose Team Admin or Team Member -->
+    <div id="authStepTeamRole" class="hidden" style="display:flex;flex-direction:column;gap:8px;">
+      <button id="backToPlanBtn" type="button" style="align-self:flex-start;background:none;border:none;color:#5eead4;font-size:11px;font-weight:700;cursor:pointer;padding:0;">← Back</button>
+      <div style="font-size:13px;font-weight:700;color:#ffffff;">Teams Account</div>
+      <p style="margin:0;font-size:11px;color:#cbd5e1;line-height:1.45;">
+        Are you signing in as the Team Admin or a Team Member?
+      </p>
+      <div style="display:flex;flex-direction:column;gap:7px;">
+        <button id="chooseTeamAdminBtn" class="btn secondary" style="padding:9px 10px;background:#0f172a;color:#f8fafc;border:1.5px solid #285250;text-align:left;">
+          <div style="font-size:12px;font-weight:700;color:#5eead4;">Team Admin — Log In Only</div>
+          <div style="font-size:10px;color:#94a3b8;">Already signed up on cognitrag.com</div>
+        </button>
+        <button id="chooseTeamMemberBtn" class="btn secondary" style="padding:9px 10px;background:#0f172a;color:#f8fafc;border:1.5px solid #285250;text-align:left;">
+          <div style="font-size:12px;font-weight:700;color:#ffffff;">Team Member — Sign Up / Log In</div>
+          <div style="font-size:10px;color:#94a3b8;">Join your team&apos;s workspace</div>
+        </button>
+      </div>
+    </div>
+
+    <!-- Step 3: Auth Form (Explicitly shows Log In vs Sign Up) -->
+    <div id="authStepForm" class="hidden" style="display:flex;flex-direction:column;gap:8px;">
+      <button id="backFromFormBtn" type="button" style="align-self:flex-start;background:none;border:none;color:#5eead4;font-size:11px;font-weight:700;cursor:pointer;padding:0;">← Back</button>
+      <div id="authFormTitle" style="font-size:13px;font-weight:700;color:#ffffff;">Log In</div>
+      <p id="authFormSub" style="margin:0;font-size:11px;color:#cbd5e1;line-height:1.45;"></p>
+
+      <!-- Sign Up / Log In Toggle (Shown ONLY for Team Member) -->
+      <div id="memberModeToggle" class="hidden" style="display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#0f172a;padding:3px;border-radius:8px;border:1px solid #285250;">
+        <button id="tabSignupBtn" type="button" style="padding:5px;border-radius:6px;border:none;font-size:11px;font-weight:700;cursor:pointer;background:#05AD98;color:#ffffff;">Sign Up</button>
+        <button id="tabLoginBtn" type="button" style="padding:5px;border-radius:6px;border:none;font-size:11px;font-weight:700;cursor:pointer;background:transparent;color:#94a3b8;">Log In</button>
+      </div>
+
+      <input id="authEmailInput" type="email" class="hidden" placeholder="you@company.com" />
+      <div class="row">
+        <button id="verifyAccessBtn" class="btn primary" style="flex:1;">Continue with Clerk</button>
+        <button id="openWebAuthBtn" class="btn secondary hidden" style="background:rgba(255,255,255,0.08);color:#e2e8f0;border:1px solid #2c5b58;">Web Sign Up</button>
+      </div>
+
+      <!-- Request Access Box (Shown only for logged-in/signed-up Team Member not yet granted) -->
+      <div id="requestAccessBox" class="hidden" style="margin-top:6px;padding-top:9px;border-top:1px solid #234b4a;display:flex;flex-direction:column;gap:7px;">
+        <div style="font-size:11px;font-weight:700;color:#5eead4;">Not granted yet? Request access from your Team Admin</div>
+        <input id="requestTargetInput" type="text" placeholder="Admin email or Workspace name (optional)" style="background:#0f172a;border:1px solid #285250;color:#f8fafc;" />
+        <div class="row">
+          <button id="requestAccessBtn" class="btn primary" style="flex:1;">Request Access</button>
+          <button id="recheckAccessBtn" class="btn secondary" style="background:rgba(255,255,255,0.08);color:#e2e8f0;border:1px solid #2c5b58;">Check Again</button>
+        </div>
+      </div>
+
+      <p id="authStatus" class="status-text" style="color:#5eead4;"></p>
+    </div>
+  </section>
+
+  <!-- Voice-First Default Orb View -->
+  <section id="callOverlay" class="call-overlay" style="flex:1;justify-content:center;margin:10px 12px;">
+    <div class="call-top">
+      <span id="callStatusPill" class="call-pill">● Voice ready</span>
+      <span id="callTimer" class="call-timer">00:00</span>
+    </div>
+    <div class="orb-wrap">
+      <div id="orbRing" class="orb-ring"></div>
+      <div id="orbCore" class="orb-core">
+        <div class="orb-bars" id="orbBars">
+          <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+        </div>
+      </div>
+    </div>
+    <div id="orbLabel" class="orb-label">COGNITRAG &bull; STANDING BY</div>
+    <p id="orbSub" class="orb-sub">Tap <strong>Start Voice</strong> to speak in English or Hinglish with instant verified proof.</p>
+    <div class="call-actions">
+      <button id="startCallBtn" class="btn primary" style="padding:10px 20px;font-size:13px;">🎤 Start Voice</button>
+      <button id="endCallBtn" class="btn danger hidden" style="padding:10px 20px;font-size:13px;">Stop Voice</button>
+      <button id="openHistoryBtn" class="btn secondary hidden" style="padding:10px 14px;font-size:12px;background:rgba(255,255,255,0.1);color:#e2e8f0;border:1px solid #2c5b58;">History</button>
+    </div>
+    <div id="callCitations" class="call-citations hidden"></div>
+  </section>
+
+  <!-- Conversation History View (Grouped by Date — User's Own History Only) -->
+  <section id="historyPanel" class="hidden" style="flex:1;overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:10px;background:#f8fafc;">
+    <div style="display:flex;align-items:center;justify-content:space-between;">
+      <button id="closeHistoryBtn" type="button" style="background:none;border:none;color:#048F7D;font-size:12px;font-weight:700;cursor:pointer;padding:0;">← Back to Voice</button>
+      <button id="refreshHistoryBtn" type="button" style="background:#e2e8f0;border:none;color:#0f172a;font-size:11px;font-weight:700;border-radius:6px;padding:4px 8px;cursor:pointer;">Refresh</button>
+    </div>
+    <div style="font-size:13px;font-weight:800;color:#0A0A0A;">Your Conversation History</div>
+    <div id="historyList" style="display:flex;flex-direction:column;gap:10px;font-size:12px;color:#0f172a;"></div>
+  </section>
+
+  <!-- Chat History (Shown when user switches to Text Mode) -->
+  <main id="chatArea" class="chat-area hidden">
+    <div class="empty-state">
+      Ask your Slack, Jira, Notion, or GitHub knowledge in <strong>English or Hinglish</strong>.
+    </div>
+  </main>
+
+  <!-- Minimal Bottom Bar: Text Mode toggle + Composer -->
+  <footer class="composer">
+    <div id="voiceStatus" class="voice-status hidden"></div>
+    <div id="textModeBar" style="display:flex;justify-content:center;">
+      <button id="toggleTextModeBtn" class="btn secondary" style="width:100%;font-weight:700;">Switch to Text</button>
+    </div>
+    <div id="textComposerRow" class="composer-row hidden" style="margin-top:6px;">
+      <button id="micBtn" class="mic-btn" title="Switch back to Voice">🎤</button>
+      <input id="queryInput" type="text" placeholder="Type in English or Hinglish..." />
+      <button id="sendBtn" class="btn primary">Ask</button>
+    </div>
+  </footer>
+
+  <script src="sidepanel.js"></script>
+</body>
+</html>

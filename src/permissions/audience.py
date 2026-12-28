@@ -1,5 +1,5 @@
 """
-Audience and Surface Filtering for CognitRAG v5.
+Audience and Surface Filtering for Cognitrag v5.
 
 Ensures answers delivered onto shared surfaces (public Slack channels, public GitHub issues)
 never expose confidential text or citations whose audience exceeds the surface's audience.

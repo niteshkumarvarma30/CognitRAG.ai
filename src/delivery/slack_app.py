@@ -1,5 +1,5 @@
 """
-Slack Bot & Delivery Handler for CognitRAG v5.
+Slack Bot & Delivery Handler for Cognitrag v5.
 
 Implements:
 1. Slash command `/cognitrag ask <query>`
@@ -56,7 +56,7 @@ async def handle_slash_command(form_data: Dict[str, str]) -> Dict[str, Any]:
     if not tenant_id:
         return {
             "response_type": "ephemeral",
-            "text": "⚠️ Your Slack account is not linked to a CognitRAG workspace. Please link your account in the CognitRAG dashboard."
+            "text": "⚠️ Your Slack account is not linked to a Cognitrag workspace. Please link your account in the Cognitrag dashboard."
         }
 
     # Fetch permissions for this user

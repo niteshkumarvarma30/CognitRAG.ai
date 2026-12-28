@@ -14,7 +14,7 @@ export default function HowItWorksSection() {
       num: '02',
       title: 'Ask',
       icon: <MessageSquare size={22} style={{ color: 'var(--cy)' }} />,
-      desc: 'Ask questions in plain English or natural Hinglish. CognitRAG routes your query across structured API endpoints, discussion history, and design specs.'
+      desc: 'Ask questions in plain English or natural Hinglish. Cognitrag routes your query across structured API endpoints, discussion history, and design specs.'
     },
     {
       num: '03',
@@ -47,7 +47,7 @@ export default function HowItWorksSection() {
             margin: '0 0 10px 0',
             fontWeight: 400
           }}>
-            How CognitRAG works
+            How Cognitrag works
           </h2>
           <p style={{
             color: 'var(--mute)',

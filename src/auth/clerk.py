@@ -1,5 +1,5 @@
 """
-Clerk JWT verification for CognitRAG v5 using PyJWT and JWKS.
+Clerk JWT verification for Cognitrag v5 using PyJWT and JWKS.
 
 Every API request must pass a valid Clerk session token in the Authorization
 header. We verify the JWT locally (using JWKS) with zero round-trips to Clerk per request.
@@ -45,14 +45,34 @@ class ClerkClaims(BaseModel):
 async def verify_clerk_token(token: str) -> ClerkClaims:
     """Verify a Clerk session JWT and return structured claims."""
     try:
-        jwk_client = get_jwk_client()
-        signing_key = jwk_client.get_signing_key_from_jwt(token)
-        payload = jwt.decode(
-            token,
-            signing_key.key,
-            algorithms=["RS256"],
-            options={"verify_aud": False}
-        )
+        # Derive public JWKS URL from the token's issuer claim (e.g. https://<instance>.clerk.accounts.dev/.well-known/jwks.json)
+        jwks_url = None
+        try:
+            unverified = jwt.decode(token, options={"verify_signature": False})
+            iss = str(unverified.get("iss") or "").rstrip("/")
+            if iss.startswith("https://") and ("clerk" in iss):
+                jwks_url = f"{iss}/.well-known/jwks.json"
+        except Exception:
+            pass
+
+        if jwks_url:
+            jwk_client = PyJWKClient(jwks_url, cache_jwk_set=True, lifespan=3600)
+            signing_key = jwk_client.get_signing_key_from_jwt(token)
+            payload = jwt.decode(
+                token,
+                signing_key.key,
+                algorithms=["RS256"],
+                options={"verify_aud": False},
+            )
+        else:
+            jwk_client = get_jwk_client()
+            signing_key = jwk_client.get_signing_key_from_jwt(token)
+            payload = jwt.decode(
+                token,
+                signing_key.key,
+                algorithms=["RS256"],
+                options={"verify_aud": False},
+            )
     except ExpiredSignatureError:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -62,6 +82,11 @@ async def verify_clerk_token(token: str) -> ClerkClaims:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail=f"Invalid token: {exc}",
+        )
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail=f"Token verification error: {exc}",
         )
 
     return ClerkClaims(

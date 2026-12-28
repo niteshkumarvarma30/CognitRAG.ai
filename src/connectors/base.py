@@ -1,5 +1,5 @@
 """
-Connector Protocol and Base Interface for CognitRAG v5.
+Connector Protocol and Base Interface for Cognitrag v5.
 
 All 4 supported connectors (Slack, GitHub, Jira, Notion) implement this interface.
 """
@@ -41,13 +41,13 @@ class AccessGrant:
     source_native_id: str
     display_name: str
     is_private: bool
-    allowed_member_ids: List[str]      # external user IDs or CognitRAG user IDs
+    allowed_member_ids: List[str]      # external user IDs or Cognitrag user IDs
     audience_mode: str = "mirrored"    # 'mirrored' | 'admin_set'
 
 
 @runtime_checkable
 class Connector(Protocol):
-    """Protocol that every CognitRAG connector must adhere to."""
+    """Protocol that every Cognitrag connector must adhere to."""
 
     @property
     def provider_name(self) -> str:

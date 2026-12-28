@@ -1,5 +1,5 @@
 """
-Feedback API Router for CognitRAG v5.
+Feedback API Router for Cognitrag v5.
 
 Allows recording user satisfaction and citation evaluation into public.answer_feedback.
 """

@@ -3,7 +3,7 @@ Author: Maya Lin, Container Runtime Specialist
 Status: Implemented
 
 ## 1. Overview
-Every HTTP and gRPC request passing through CognitRAG generates a W3C `traceparent` header propagated across all microservices.
+Every HTTP and gRPC request passing through Cognitrag generates a W3C `traceparent` header propagated across all microservices.
 
 ## 2. Spans Captured
 - `router.classify_intent`

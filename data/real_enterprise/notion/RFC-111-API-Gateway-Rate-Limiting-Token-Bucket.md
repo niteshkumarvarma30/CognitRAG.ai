@@ -3,7 +3,7 @@ Author: Kevin Miller, Edge Network Engineering
 Status: Implemented | Engine: Envoy + Redis
 
 ## 1. Design
-Protects CognitRAG APIs from abusive scrapers and denial-of-service traffic using a distributed Token Bucket algorithm implemented in Envoy Lua filters backed by Redis cluster.
+Protects Cognitrag APIs from abusive scrapers and denial-of-service traffic using a distributed Token Bucket algorithm implemented in Envoy Lua filters backed by Redis cluster.
 
 ## 2. Limits by Tier
 - Free Tier: 60 requests/minute, burst capacity 100.

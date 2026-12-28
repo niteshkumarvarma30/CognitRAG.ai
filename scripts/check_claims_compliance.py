@@ -2,7 +2,7 @@
 """
 CI Check: Claims Register Compliance
 Ensures no banned or unverified claims appear in public homepage marketing code.
-Spec: CognitRAG.ai - Homepage Rebuild Plan (Section 8.5)
+Spec: Cognitrag.ai - Homepage Rebuild Plan (Section 8.5)
 """
 
 import sys

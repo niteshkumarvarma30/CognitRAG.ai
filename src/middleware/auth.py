@@ -50,15 +50,15 @@ async def get_current_user(credentials: HTTPAuthorizationCredentials = Security(
 async def require_workspace_access(workspace_id: str, current_user: UserIdentity = Security(get_current_user)):
     """
     Dependency to verify that the current user has access to the requested workspace_id.
-    This would query Supabase `workspace_memberships`.
+    This would query Supabase `workspace_members`.
     """
     from src.database.supabase_client import supabase_manager
     admin_db = supabase_manager.get_admin_client()
     
     # Check membership
-    result = admin_db.table("workspace_memberships")\
+    result = admin_db.table("workspace_members")\
         .select("role")\
-        .eq("workspace_id", workspace_id)\
+        .eq("tenant_id", workspace_id)\
         .eq("user_id", current_user.user_id)\
         .execute()
         

@@ -6,7 +6,7 @@ export default function PrivacySection() {
   const privacyPillars = [
     {
       title: 'Private by default',
-      desc: 'CognitRAG uses only sources the asking user can already open. Queries never synthesize information across unauthorized boundaries.',
+      desc: 'Cognitrag uses only sources the asking user can already open. Queries never synthesize information across unauthorized boundaries.',
       icon: <Lock size={20} style={{ color: 'var(--em)' }} />
     },
     {
@@ -29,20 +29,10 @@ export default function PrivacySection() {
   return (
     <section id="privacy" style={{
       padding: '64px 0',
-      backgroundColor: 'var(--bg)'
+      backgroundColor: 'transparent'
     }}>
       <div className="landing-container">
         <div style={{ textAlign: 'center', marginBottom: '44px' }}>
-          <div style={{
-            fontSize: '0.8rem',
-            fontWeight: 600,
-            textTransform: 'uppercase',
-            color: 'var(--em)',
-            letterSpacing: '0.04em',
-            marginBottom: '8px'
-          }}>
-            Data Governance
-          </div>
           <h2 className="font-serif-headline" style={{
             fontSize: 'clamp(1.8rem, 3.5vw, 2.5rem)',
             color: 'var(--ink)',
@@ -62,25 +52,27 @@ export default function PrivacySection() {
         </div>
 
         <div className="privacy-4col-grid">
-          {privacyPillars.map((p) => (
+          {privacyPillars.map((p, idx) => (
             <div
               key={p.title}
+              className={idx === 0 ? 'action-row-highlight' : ''}
               style={{
-                backgroundColor: 'var(--bg2)',
-                border: '1px solid var(--line)',
-                borderRadius: '10px',
-                padding: '20px 16px',
+                backgroundColor: '#FFFFFF',
+                border: '2px solid #111616',
+                borderRadius: '14px',
+                padding: '20px 18px',
                 display: 'flex',
                 flexDirection: 'column',
-                gap: '10px'
+                gap: '10px',
+                boxShadow: '4px 4px 0 #111616'
               }}
             >
               <div style={{
-                width: '36px',
-                height: '36px',
-                borderRadius: '8px',
-                backgroundColor: 'var(--bg)',
-                border: '1px solid var(--line)',
+                width: '38px',
+                height: '38px',
+                borderRadius: '9px',
+                backgroundColor: idx % 2 === 0 ? '#E6F7F5' : '#A7F3D0',
+                border: '1.5px solid #111616',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center'
@@ -90,8 +82,8 @@ export default function PrivacySection() {
 
               <h3 style={{
                 fontSize: '1rem',
-                fontWeight: 600,
-                color: 'var(--ink)',
+                fontWeight: 700,
+                color: '#111616',
                 margin: 0
               }}>
                 {p.title}
@@ -100,7 +92,7 @@ export default function PrivacySection() {
               <p style={{
                 fontSize: '0.85rem',
                 lineHeight: 1.5,
-                color: 'var(--mute)',
+                color: '#0A0A0A',
                 margin: 0
               }}>
                 {p.desc}

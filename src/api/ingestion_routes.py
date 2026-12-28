@@ -45,7 +45,7 @@ def run_gdrive_sync_task(job_id: str, tenant_id: str, file_ids: List[str]):
     try:
         uuid_tenant = get_tenant_uuid(tenant_id)
         admin_db = supabase_manager.get_admin_client()
-        admin_db.table("tenants").upsert({"id": uuid_tenant, "name": f"User {tenant_id}"}).execute()
+        admin_db.table("tenants").upsert({"id": uuid_tenant, "name": f"User {tenant_id}"}, on_conflict="id", ignore_duplicates=True).execute()
         db = admin_db
         
         token_resp = admin_db.table("tenant_integrations").select("access_token").eq("tenant_id", uuid_tenant).eq("integration_type", "google_drive").execute()
@@ -100,7 +100,7 @@ def run_github_sync_task(job_id: str, tenant_id: str, repo_names: List[str]):
     try:
         uuid_tenant = get_tenant_uuid(tenant_id)
         admin_db = supabase_manager.get_admin_client()
-        admin_db.table("tenants").upsert({"id": uuid_tenant, "name": f"User {tenant_id}"}).execute()
+        admin_db.table("tenants").upsert({"id": uuid_tenant, "name": f"User {tenant_id}"}, on_conflict="id", ignore_duplicates=True).execute()
         db = admin_db
         
         token_resp = admin_db.table("tenant_integrations").select("access_token").eq("tenant_id", uuid_tenant).eq("integration_type", "github").execute()
@@ -185,7 +185,7 @@ def run_notion_sync_task(job_id: str, tenant_id: str, page_ids: List[str]):
     try:
         uuid_tenant = get_tenant_uuid(tenant_id)
         admin_db = supabase_manager.get_admin_client()
-        admin_db.table("tenants").upsert({"id": uuid_tenant, "name": f"User {tenant_id}"}).execute()
+        admin_db.table("tenants").upsert({"id": uuid_tenant, "name": f"User {tenant_id}"}, on_conflict="id", ignore_duplicates=True).execute()
         db = admin_db
         
         token_resp = admin_db.table("tenant_integrations").select("access_token").eq("tenant_id", uuid_tenant).eq("integration_type", "notion").execute()
@@ -258,7 +258,7 @@ def run_slack_sync_task(job_id: str, tenant_id: str, channel_ids: List[str]):
     try:
         uuid_tenant = get_tenant_uuid(tenant_id)
         admin_db = supabase_manager.get_admin_client()
-        admin_db.table("tenants").upsert({"id": uuid_tenant, "name": f"User {tenant_id}"}).execute()
+        admin_db.table("tenants").upsert({"id": uuid_tenant, "name": f"User {tenant_id}"}, on_conflict="id", ignore_duplicates=True).execute()
         db = admin_db
         
         token_resp = admin_db.table("tenant_integrations").select("access_token").eq("tenant_id", uuid_tenant).eq("integration_type", "slack").execute()
@@ -274,9 +274,10 @@ def run_slack_sync_task(job_id: str, tenant_id: str, channel_ids: List[str]):
         
         for idx, ch_id in enumerate(channel_ids, 1):
             info_res = requests.get("https://slack.com/api/conversations.info", headers=headers, params={"channel": ch_id})
-            ch_name = ch_id
-            if info_res.status_code == 200 and info_res.json().get("ok"):
-                ch_name = info_res.json().get("channel", {}).get("name", ch_id)
+            ch_info = info_res.json().get("channel", {}) if (info_res.status_code == 200 and info_res.json().get("ok")) else {}
+            ch_name = ch_info.get("name", ch_id)
+            is_private = bool(ch_info.get("is_private", False))
+            allowed_entities = [f"slack:{ch_id}", f"#{ch_name}", "admin"] if is_private else ["public"]
 
             ingestion_jobs[job_id]["progress"] = f"Fetching messages from #{ch_name} ({idx}/{len(channel_ids)})..."
             
@@ -311,7 +312,12 @@ def run_slack_sync_task(job_id: str, tenant_id: str, channel_ids: List[str]):
             if doc_res.data:
                 doc_id = doc_res.data[0]["id"]
                 chunks = chunk_text(ch_text)
-                run_ingestion_pipeline(uuid_tenant, doc_id, chunks, source_type="slack", author=f"#{ch_name}")
+                run_ingestion_pipeline(
+                    uuid_tenant, doc_id, chunks,
+                    source_type="slack",
+                    author=f"#{ch_name}",
+                    allowed_entities=allowed_entities,
+                )
                 db.table("documents").update({"status": "completed"}).eq("id", doc_id).execute()
                 
         ingestion_jobs[job_id]["status"] = "completed"
@@ -349,7 +355,7 @@ def run_jira_sync_task(job_id: str, tenant_id: str, project_keys: List[str]):
     try:
         uuid_tenant = get_tenant_uuid(tenant_id)
         admin_db = supabase_manager.get_admin_client()
-        admin_db.table("tenants").upsert({"id": uuid_tenant, "name": f"User {tenant_id}"}).execute()
+        admin_db.table("tenants").upsert({"id": uuid_tenant, "name": f"User {tenant_id}"}, on_conflict="id", ignore_duplicates=True).execute()
         db = admin_db
         
         token_resp = admin_db.table("tenant_integrations").select("access_token").eq("tenant_id", uuid_tenant).eq("integration_type", "jira").execute()

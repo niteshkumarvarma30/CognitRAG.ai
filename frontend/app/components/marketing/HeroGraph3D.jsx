@@ -6,7 +6,7 @@ const ForceGraph3D = dynamic(() => import('react-force-graph-3d'), { ssr: false 
 
 const graphData = {
   nodes: [
-    { id: 'cognitrag', name: 'CognitRAG', role: 'Central Engine', color: '#818CF8', val: 18 },
+    { id: 'cognitrag', name: 'Cognitrag', role: 'Central Engine', color: '#818CF8', val: 18 },
     { id: 'slack', name: 'Slack', role: 'Slack: discussions and decisions', color: '#38BDF8', val: 10 },
     { id: 'github', name: 'GitHub', role: 'GitHub: pull requests, reviews, issues', color: '#818CF8', val: 10 },
     { id: 'jira', name: 'Jira', role: 'Jira: tickets, status, ownership', color: '#22C55E', val: 10 },

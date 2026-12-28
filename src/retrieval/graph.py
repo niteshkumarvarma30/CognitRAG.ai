@@ -1,7 +1,7 @@
 from langgraph.graph import StateGraph, END
 from src.retrieval.state import GraphState
 from src.retrieval.nodes import (
-    route_query, retrieve, grade_documents, generate, rewrite,
+    route_query, retrieve, grade_documents, generate,
     generate_cached, contextualize_query, load_memory, save_memory,
     check_cache, embed_query, graph_decision, graph_expansion,
     fuse_and_rerank, load_semantic_context, agent_node, tool_executor,
@@ -27,8 +27,6 @@ def decide_cache(state):
     return "route_query"
 
 def decide_grade(state):
-    if state.get("route") == "no" and state.get("rewrite_count", 0) < 1:
-        return "rewrite"
     if state.get("route") == "no":
         return "generate"
     return "graph_decision"
@@ -58,7 +56,6 @@ workflow.add_node("graph_expansion", graph_expansion)
 workflow.add_node("fuse_and_rerank", fuse_and_rerank)
 workflow.add_node("load_semantic_context", load_semantic_context)
 workflow.add_node("generate", generate)
-workflow.add_node("rewrite", rewrite)
 workflow.add_node("generate_cached", generate_cached)
 workflow.add_node("save_memory", save_memory)
 # Phase 2: Agent nodes (Legacy)
@@ -92,13 +89,12 @@ def decide_post_contextualize(state):
 workflow.add_conditional_edges("contextualize_query", decide_post_contextualize, {"generate": "generate", "retrieve": "retrieve"})
 
 workflow.add_edge("retrieve", "grade_documents")
-workflow.add_conditional_edges("grade_documents", decide_grade, {"graph_decision": "graph_decision", "rewrite": "rewrite", "generate": "generate"})
+workflow.add_conditional_edges("grade_documents", decide_grade, {"graph_decision": "graph_decision", "generate": "generate"})
 workflow.add_conditional_edges("graph_decision", decide_graph, {"graph_expansion": "graph_expansion", "generate": "generate"})
 workflow.add_edge("graph_expansion", "fuse_and_rerank")
 workflow.add_edge("fuse_and_rerank", "load_semantic_context")
 workflow.add_edge("load_semantic_context", "generate")
 
-workflow.add_edge("rewrite", "retrieve")
 workflow.add_edge("generate_cached", "save_memory")
 workflow.add_edge("generate", END)
 workflow.add_edge("save_memory", END)

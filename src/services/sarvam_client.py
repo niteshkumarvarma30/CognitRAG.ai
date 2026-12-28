@@ -3,7 +3,6 @@ Sarvam AI Client
 Specialized for Indian Language & Hinglish Processing
 Capabilities:
 - Translation & Code-Switching Normalization (mayura:v1)
-- Speech-to-Text / Audio Ingestion (saaras:v2 / speech-to-text-translate)
 """
 
 import os
@@ -55,28 +54,5 @@ class SarvamClient:
         except Exception as e:
             print(f"[Sarvam Translate] Warning: {e}. Falling back to original text.")
             return text
-
-    def transcribe_audio(self, audio_bytes: bytes, target_language_code: str = "en-IN") -> str:
-        """
-        Transcribes speech in Indian languages/Hinglish to English text using Sarvam speech-to-text.
-        """
-        if not self.is_available():
-            raise RuntimeError("SARVAM_API_KEY is not configured.")
-
-        url = f"{self.base_url}/speech-to-text-translate"
-        headers = {"api-subscription-key": self.api_key}
-        files = {
-            "file": ("audio.wav", audio_bytes, "audio/wav")
-        }
-        data = {
-            "target_language_code": target_language_code
-        }
-
-        res = requests.post(url, headers=headers, files=files, data=data, timeout=30)
-        if res.status_code != 200:
-            raise RuntimeError(f"Sarvam audio transcription failed ({res.status_code}): {res.text}")
-
-        res_json = res.json()
-        return res_json.get("transcript", "")
 
 sarvam_client = SarvamClient()

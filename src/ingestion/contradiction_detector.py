@@ -1,5 +1,5 @@
 """
-CognitRAG v2 — Contradiction Detector
+Cognitrag v2 — Contradiction Detector
 Detects conflicting claims between retrieved chunks before generation.
 Surfaces contradictions explicitly rather than silently merging (§3.4).
 """

@@ -10,9 +10,9 @@ export default function SecurityPage() {
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteRole, setInviteRole] = useState('member');
   const [members, setMembers] = useState([
-    { id: '1', name: user?.fullName || 'Current User', email: user?.primaryEmailAddress?.emailAddress || 'admin@cognitrag.ai', role: 'admin', joined: 'Owner' },
-    { id: '2', name: 'Dev Lead', email: 'lead@cognitrag.ai', role: 'member', joined: 'Yesterday' },
-    { id: '3', name: 'Intern / Auditor', email: 'auditor@cognitrag.ai', role: 'viewer', joined: '3 days ago' },
+    { id: '1', name: user?.fullName || 'Current User', email: user?.primaryEmailAddress?.emailAddress || 'admin@cognitrag.com', role: 'admin', joined: 'Owner' },
+    { id: '2', name: 'Dev Lead', email: 'lead@cognitrag.com', role: 'member', joined: 'Yesterday' },
+    { id: '3', name: 'Intern / Auditor', email: 'auditor@cognitrag.com', role: 'viewer', joined: '3 days ago' },
   ]);
 
   const handleInvite = (e) => {
@@ -69,7 +69,7 @@ export default function SecurityPage() {
             <Badge variant="success">Read / Write</Badge>
           </div>
           <p style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)', margin: 0 }}>
-            Queries Company Brain, ingests authorized PDFs/Notion pages, and trains workspace memory.
+            Queries Cognitrag, ingests authorized PDFs/Notion pages, and trains workspace memory.
           </p>
         </Card>
 
