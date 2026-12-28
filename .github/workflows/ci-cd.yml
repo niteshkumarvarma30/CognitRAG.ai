@@ -80,5 +80,5 @@ jobs:
             --source frontend/app \
             --project "${{ secrets.GCP_PROJECT_ID }}" \
             --region "${{ vars.GCP_REGION || 'us-central1' }}" \
-            --set-env-vars "BACKEND_INTERNAL_URL=${{ vars.CLOUDRUN_BACKEND_URL }}" \
+            --update-env-vars "BACKEND_INTERNAL_URL=${{ vars.CLOUDRUN_BACKEND_URL }}" \
             --allow-unauthenticated
