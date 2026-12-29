@@ -7,9 +7,10 @@ import {
   LayoutDashboard, MessageSquare, Plug, Network, 
   Database, Shield, Settings, Bell, ChevronDown, 
   ChevronsUpDown, Brain, Plus, LogOut, Loader2, Code2, Activity,
-  Building2, FileText, Menu, X, History
+  Building2, FileText, Menu, X, History, CreditCard, Lock
 } from 'lucide-react';
 import { getApiUrl } from '@/lib/api';
+import RazorpayUpgradeModal from '@/components/billing/RazorpayUpgradeModal';
 
 export default function AppShell({ children }) {
   const pathname = usePathname();
@@ -21,6 +22,8 @@ export default function AppShell({ children }) {
   const [profileOpen, setProfileOpen] = useState(false);
   const [workspaceName, setWorkspaceName] = useState('');
   const [showWorkspaceModal, setShowWorkspaceModal] = useState(false);
+  const [showPaymentGate, setShowPaymentGate] = useState(false);
+  const [paymentModalOpen, setPaymentModalOpen] = useState(false);
   const [wsInput, setWsInput] = useState('');
   const [wsSaving, setWsSaving] = useState(false);
   const [wsError, setWsError] = useState('');
@@ -57,25 +60,32 @@ export default function AppShell({ children }) {
     ...(user?.emailAddresses?.map(e => e.emailAddress) || [])
   ].filter(Boolean).map(e => e.toLowerCase().trim());
   const SUPERADMIN_EMAIL = 'niteshkumarvarma5722@gmail.com';
+  const PAYMENT_BYPASS_EMAILS = [SUPERADMIN_EMAIL, 'varnityakumar5722@gmail.com'];
   const isSuperAdmin = allEmails.includes(SUPERADMIN_EMAIL.toLowerCase().trim());
+  const isPaymentBypass = allEmails.some(e => PAYMENT_BYPASS_EMAILS.includes(e));
 
-  // Check if Solo / Team Admin has already set a workspace name (one-time prompt only)
+  // Check payment status FIRST, then one-time Workspace Name modal (Lead Only & Team Admin)
   useEffect(() => {
     if (!isLoaded || !isSignedIn || !user?.id || isSuperAdmin) return;
+    const primaryEmail = (user?.primaryEmailAddress?.emailAddress || '').toLowerCase().trim();
     const storageKey = `cognitrag_workspace_name_${user.id}`;
     const cached = typeof window !== 'undefined' ? localStorage.getItem(storageKey) : '';
-    if (cached) {
-      setWorkspaceName(cached);
-      setShowWorkspaceModal(false);
-    }
     let cancelled = false;
     const checkProfile = async () => {
       try {
         const apiBase = getApiUrl();
-        const res = await fetch(`${apiBase}/api/v1/workspace/profile?tenant_id=${encodeURIComponent(user.id)}`);
+        const res = await fetch(
+          `${apiBase}/api/v1/workspace/profile?tenant_id=${encodeURIComponent(user.id)}&user_email=${encodeURIComponent(primaryEmail)}`
+        );
         if (!res.ok) return;
         const data = await res.json();
         if (cancelled) return;
+        if (data.payment_required && !isPaymentBypass) {
+          setShowPaymentGate(true);
+          setShowWorkspaceModal(false);
+          return;
+        }
+        setShowPaymentGate(false);
         if (data.is_configured && data.workspace_name) {
           setWorkspaceName(data.workspace_name);
           setShowWorkspaceModal(false);
@@ -90,7 +100,7 @@ export default function AppShell({ children }) {
     };
     checkProfile();
     return () => { cancelled = true; };
-  }, [isLoaded, isSignedIn, user?.id, isSuperAdmin]);
+  }, [isLoaded, isSignedIn, user?.id, user?.primaryEmailAddress?.emailAddress, isSuperAdmin]);
 
   const handleSaveWorkspaceName = async (e) => {
     e?.preventDefault();
@@ -103,6 +113,7 @@ export default function AppShell({ children }) {
     setWsError('');
     try {
       const apiBase = getApiUrl();
+      const primaryEmail = (user?.primaryEmailAddress?.emailAddress || '').toLowerCase().trim();
       const res = await fetch(`${apiBase}/api/v1/workspace/profile`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -110,6 +121,7 @@ export default function AppShell({ children }) {
           tenant_id: user.id,
           workspace_name: cleaned,
           plan: currentPlan,
+          user_email: primaryEmail,
         }),
       });
       const data = await res.json();
@@ -143,7 +155,7 @@ export default function AppShell({ children }) {
         {
           title: 'Founder Console',
           links: [
-            { name: 'Solo Users', href: '/founder/solo', icon: LayoutDashboard },
+            { name: 'Lead Only Users', href: '/founder/solo', icon: LayoutDashboard },
             { name: 'Team Admins', href: '/founder/teams', icon: Shield },
             { name: 'Testing & Latency', href: '/founder/testing', icon: Activity },
           ],
@@ -154,10 +166,7 @@ export default function AppShell({ children }) {
           title: 'Workspace',
           links: [
             { name: 'Workspace Integrations', href: '/integrations', icon: Plug },
-            { name: 'Knowledge Vault', href: '/knowledge', icon: Database },
-            { name: 'Knowledge Graph', href: '/knowledge/graph', icon: Network },
             { name: 'Chat History', href: '/history', icon: History },
-            { name: 'Citation Audit', href: '/metrics', icon: Activity },
           ],
         },
         {
@@ -246,7 +255,7 @@ export default function AppShell({ children }) {
                 borderRadius: '999px',
                 border: '1px solid #111616',
               }}>
-                {isSuperAdmin ? 'Founder' : currentPlan === 'teams' ? 'Teams Plan' : 'Solo Plan'}
+                {isSuperAdmin ? 'Founder' : currentPlan === 'teams' ? 'Team Plan' : 'Lead Only'}
               </span>
             </div>
             <ChevronDown size={15} color="#111616" style={{ flexShrink: 0, transform: profileOpen ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.15s ease' }} />
@@ -409,7 +418,7 @@ export default function AppShell({ children }) {
                  pathname === '/history' ? 'Chat History' :
                  pathname === '/settings' ? 'Manage Subscription' :
                  pathname === '/team-access' ? 'Team Access Settings' :
-                 pathname === '/founder/solo' ? 'Founder • Solo Users' :
+                 pathname === '/founder/solo' ? 'Founder • Lead Only Users' :
                  pathname === '/founder/teams' ? 'Founder • Team Admins' :
                  pathname === '/founder/testing' ? 'Founder • Testing & Latency' :
                  pathname.split('/').pop().charAt(0).toUpperCase() + pathname.split('/').pop().slice(1)}
@@ -444,8 +453,93 @@ export default function AppShell({ children }) {
         </div>
       </main>
 
-      {/* One-time Workspace Name Setup Modal (Solo & Team Admin only — never shown again once saved) */}
-      {showWorkspaceModal && !isSuperAdmin && (
+      {/* Mandatory Payment Gate (Shown BEFORE Workspace Creation & Extension Access) */}
+      {showPaymentGate && !isSuperAdmin && !isPaymentBypass && (
+        <div style={{
+          position: 'fixed',
+          inset: 0,
+          zIndex: 1000,
+          background: 'rgba(17, 22, 22, 0.7)',
+          backdropFilter: 'blur(6px)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: '16px',
+        }}>
+          <div style={{
+            width: '100%',
+            maxWidth: '460px',
+            background: '#FFFFFF',
+            border: '2px solid #111616',
+            boxShadow: '6px 6px 0 #111616',
+            borderRadius: '16px',
+            padding: '26px',
+            color: '#111616',
+          }}>
+            <div style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              background: '#FEF3C7',
+              border: '1.5px solid #111616',
+              borderRadius: '999px',
+              padding: '3px 10px',
+              fontSize: '0.7rem',
+              fontWeight: 800,
+              marginBottom: '12px',
+            }}>
+              <Lock size={12} /> STEP 1 OF 2 &bull; SUBSCRIPTION REQUIRED
+            </div>
+            <h2 style={{ margin: '0 0 8px', fontSize: '1.38rem', fontWeight: 800, letterSpacing: '-0.02em' }}>
+              Activate your {currentPlan === 'teams' ? 'Team' : 'Lead Only'} plan
+            </h2>
+            <p style={{ margin: '0 0 18px', fontSize: '0.88rem', color: '#334155', lineHeight: 1.55 }}>
+              {currentPlan === 'teams'
+                ? 'Complete payment ($19/mo, 10 seats) to create your Team workspace, grant access to members, and unlock the Chrome Extension.'
+                : 'Complete payment ($4/mo, 1 seat) to create your Lead Only workspace and unlock the Cognitrag Chrome Extension.'}
+            </p>
+            <button
+              type="button"
+              onClick={() => setPaymentModalOpen(true)}
+              style={{
+                width: '100%',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '8px',
+                padding: '12px 16px',
+                borderRadius: '10px',
+                border: '2px solid #111616',
+                boxShadow: '3px 3px 0 #111616',
+                background: '#05AD98',
+                color: '#FFFFFF',
+                fontSize: '0.94rem',
+                fontWeight: 800,
+                cursor: 'pointer',
+              }}
+            >
+              <CreditCard size={16} /> Complete Payment with Razorpay →
+            </button>
+          </div>
+        </div>
+      )}
+
+      <RazorpayUpgradeModal
+        isOpen={paymentModalOpen}
+        onClose={() => setPaymentModalOpen(false)}
+        tenantId={user?.id}
+        userEmail={user?.primaryEmailAddress?.emailAddress || ''}
+        userName={user?.fullName || ''}
+        onSuccess={(paidPlan) => {
+          setCurrentPlan(paidPlan === 'teams' ? 'teams' : 'solo');
+          setShowPaymentGate(false);
+          setPaymentModalOpen(false);
+          setShowWorkspaceModal(true);
+        }}
+      />
+
+      {/* One-time Workspace Name Setup Modal (Unlocked ONLY after payment — never shown again once saved) */}
+      {showWorkspaceModal && !showPaymentGate && !isSuperAdmin && (
         <div style={{
           position: 'fixed',
           inset: 0,

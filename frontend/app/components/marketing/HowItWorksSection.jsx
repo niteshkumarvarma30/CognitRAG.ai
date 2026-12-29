@@ -8,7 +8,7 @@ export default function HowItWorksSection() {
       num: '01',
       title: 'Connect',
       icon: <Link2 size={22} style={{ color: 'var(--ind)' }} />,
-      desc: 'Link your team’s existing tools—Slack, GitHub, Jira and Notion. Authentication respects existing workspace memberships and access levels.'
+      desc: 'Link your team’s existing tools—Microsoft Teams, Slack, GitHub, Jira and Notion. Authentication respects existing workspace memberships and access levels.'
     },
     {
       num: '02',

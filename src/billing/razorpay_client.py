@@ -13,7 +13,7 @@ RAZORPAY_KEY_SECRET = os.environ.get("RAZORPAY_KEY_SECRET", "")
 # Plan pricing mapping in INR (amount in paise, 1 INR = 100 paise)
 PLAN_PRICING = {
     "solo": {
-        "name": "Solo Plan",
+        "name": "Lead Only Plan",
         "amount_inr": 2499,
         "amount_paise": 249900,
         "currency": "INR",
@@ -21,12 +21,12 @@ PLAN_PRICING = {
         "seats": 1
     },
     "teams": {
-        "name": "Teams Plan",
+        "name": "Team Plan",
         "amount_inr": 7999,
         "amount_paise": 799900,
         "currency": "INR",
         "queries_limit": 15000,
-        "seats": 5
+        "seats": 10
     }
 }
 

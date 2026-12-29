@@ -338,7 +338,7 @@ export default function AdminDashboardPage() {
                   <Zap size={18} />
                 </div>
                 <div>
-                  <div style={{ fontSize: '0.9375rem', fontWeight: 700, color: 'var(--text-primary)' }}>Solo Plan ($4/mo)</div>
+                  <div style={{ fontSize: '0.9375rem', fontWeight: 700, color: 'var(--text-primary)' }}>Lead Only ($4/mo)</div>
                   <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>1 User Seat | 2,500 Queries/mo</div>
                 </div>
               </div>
@@ -371,7 +371,7 @@ export default function AdminDashboardPage() {
                   <Building2 size={18} />
                 </div>
                 <div>
-                  <div style={{ fontSize: '0.9375rem', fontWeight: 700, color: 'var(--text-primary)' }}>Teams Plan ($19/mo)</div>
+                  <div style={{ fontSize: '0.9375rem', fontWeight: 700, color: 'var(--text-primary)' }}>Team Plan ($19/mo)</div>
                   <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>10 Seats | 15k Queries</div>
                 </div>
               </div>
@@ -548,7 +548,7 @@ export default function AdminDashboardPage() {
                             color: isFounder ? '#818cf8' : '#10b981', 
                             border: '1px solid ' + (isFounder ? 'rgba(99, 102, 241, 0.3)' : 'rgba(16, 185, 129, 0.3)')
                           }}>
-                            {isFounder ? 'Founder' : 'Solo Plan ($4/mo)'}
+                            {isFounder ? 'Founder' : 'Lead Only ($4/mo)'}
                           </span>
                         </td>
                         <td style={{ padding: '12px 14px', fontFamily: 'monospace', color: 'var(--text-secondary)' }}>

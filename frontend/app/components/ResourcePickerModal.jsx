@@ -39,6 +39,8 @@ export default function ResourcePickerModal({
       return `${apiBase}/api/v1/integrations/notion/auth?tenant_id=${tid}`;
     } else if (prov === "jira") {
       return `${apiBase}/api/v1/integrations/jira/auth?tenant_id=${tid}`;
+    } else if (prov === "msteams") {
+      return `${apiBase}/api/v1/integrations/msteams/auth?tenant_id=${tid}`;
     }
     return "#";
   };
@@ -65,6 +67,8 @@ export default function ResourcePickerModal({
         endpoint = `${apiBase}/api/v1/integrations/notion/pages?tenant_id=${tid}`;
       } else if (provider === "jira") {
         endpoint = `${apiBase}/api/v1/integrations/jira/projects?tenant_id=${tid}`;
+      } else if (provider === "msteams") {
+        endpoint = `${apiBase}/api/v1/integrations/msteams/channels?tenant_id=${tid}`;
       }
 
       if (!endpoint) return;
@@ -100,6 +104,8 @@ export default function ResourcePickerModal({
         setItems(data.pages || []);
       } else if (provider === "jira") {
         setItems(data.projects || []);
+      } else if (provider === "msteams") {
+        setItems(data.channels || []);
       }
     } catch (err) {
       console.error(`Error loading resources for ${provider}:`, err);
@@ -282,6 +288,8 @@ export default function ResourcePickerModal({
       return (item.name || "").toLowerCase().includes(q);
     } else if (provider === "jira") {
       return (item.name || "").toLowerCase().includes(q) || (item.key || "").toLowerCase().includes(q);
+    } else if (provider === "msteams") {
+      return (item.name || "").toLowerCase().includes(q) || (item.description || "").toLowerCase().includes(q);
     }
     return true;
   });
@@ -617,6 +625,78 @@ export default function ResourcePickerModal({
                     >
                       <RefreshCw size={12} className={isIngesting ? "animate-spin" : ""} />
                       {isIngesting ? "Queuing..." : "Ingest Docs"}
+                    </button>
+                  </div>
+                );
+              }
+
+              if (provider === "msteams") {
+                const isIngesting = ingestingMap[item.id];
+                return (
+                  <div
+                    key={item.id}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      padding: "12px 16px",
+                      borderRadius: "10px",
+                      background: "rgba(255, 255, 255, 0.03)",
+                      border: "1px solid rgba(255, 255, 255, 0.07)"
+                    }}
+                  >
+                    <div>
+                      <div style={{ display: "flex", alignItems: "center", gap: "6px", fontWeight: 650, color: "#F8FAFC" }}>
+                        <Hash size={15} color="#818CF8" />
+                        <span>{item.name}</span>
+                        {item.is_private && (
+                          <span style={{ fontSize: "0.68rem", color: "#FCA5A5", border: "1px solid rgba(252,165,165,0.4)", padding: "1px 6px", borderRadius: "999px" }}>
+                            Private
+                          </span>
+                        )}
+                      </div>
+                      {item.description && (
+                        <p style={{ margin: "2px 0 0 0", fontSize: "0.75rem", color: "#94A3B8" }}>
+                          {item.description}
+                        </p>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      disabled={isIngesting}
+                      onClick={async () => {
+                        setIngestingMap(prev => ({ ...prev, [item.id]: true }));
+                        setNotification(null);
+                        try {
+                          const apiBase = getApiUrl();
+                          const tid = resolveTid();
+                          const res = await fetch(`${apiBase}/api/v1/ingest/msteams`, {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ tenant_id: tid, channel_id: item.id }),
+                          });
+                          const result = await res.json().catch(() => ({}));
+                          if (!res.ok) throw new Error(result.detail || "Failed to queue Microsoft Teams sync");
+                          setNotification({ type: "success", message: result.message || `Queued ${item.name} for indexing.` });
+                          if (onSyncSuccess) onSyncSuccess();
+                        } catch (err) {
+                          setNotification({ type: "error", message: err.message || "Sync failed" });
+                        } finally {
+                          setIngestingMap(prev => ({ ...prev, [item.id]: false }));
+                        }
+                      }}
+                      style={{
+                        padding: "6px 12px",
+                        borderRadius: "8px",
+                        background: isIngesting ? "#334155" : "#4F46E5",
+                        color: "#FFFFFF",
+                        border: "none",
+                        fontSize: "0.75rem",
+                        fontWeight: 700,
+                        cursor: isIngesting ? "wait" : "pointer",
+                      }}
+                    >
+                      {isIngesting ? "Syncing..." : "Sync Channel"}
                     </button>
                   </div>
                 );

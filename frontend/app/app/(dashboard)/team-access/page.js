@@ -103,9 +103,9 @@ export default function TeamAccessPage() {
     return (
       <div style={{ maxWidth: '640px', margin: '3rem auto', padding: '2rem', textAlign: 'center', color: '#F8FAFC', background: '#111827', border: '1px solid #334155', borderRadius: '14px' }}>
         <Lock size={30} color="#05AD98" style={{ marginBottom: '12px' }} />
-        <h1 style={{ fontSize: '1.35rem', fontWeight: 700, margin: '0 0 8px' }}>Teams Plan Feature</h1>
+        <h1 style={{ fontSize: '1.35rem', fontWeight: 700, margin: '0 0 8px' }}>Team Plan Feature</h1>
         <p style={{ color: '#94A3B8', fontSize: '0.92rem', margin: 0, lineHeight: 1.55 }}>
-          Team member access &amp; email invites are only available for <strong>Teams Admin</strong> workspaces. On Solo, only your account accesses your connected apps.
+          Team member access &amp; email invites are only available for <strong>Team</strong> workspaces. On Lead Only, only your account accesses your connected apps.
         </p>
       </div>
     );
@@ -128,7 +128,7 @@ export default function TeamAccessPage() {
             color: '#5eead4',
             marginBottom: '6px',
           }}>
-            <Shield size={12} /> TEAMS ADMIN ONLY{workspaceName ? ` • ${workspaceName}` : ''}
+            <Shield size={12} /> TEAM ADMIN ONLY{workspaceName ? ` • ${workspaceName}` : ''}
           </div>
           <h1 style={{ fontSize: '1.65rem', fontWeight: 800, margin: 0, letterSpacing: '-0.02em' }}>
             Team Access Settings

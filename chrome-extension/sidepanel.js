@@ -128,8 +128,8 @@ function setAuthFormMode(flow, action = "login") {
   if (reqBox) reqBox.classList.add("hidden");
 
   if (flow === "solo") {
-    title.textContent = "Solo — Log In";
-    sub.textContent = "Log in with the email you used to sign up on cognitrag.com.";
+    title.textContent = "Lead Only — Log In";
+    sub.textContent = "Single-seat plan. Complete payment on cognitrag.com, then log in with that email.";
     toggle.classList.add("hidden");
     toggle.style.display = "none";
     submitBtn.textContent = "Log In";
@@ -137,7 +137,7 @@ function setAuthFormMode(flow, action = "login") {
     webBtn.textContent = "Web Sign Up";
   } else if (flow === "team_admin") {
     title.textContent = "Team Admin — Log In Only";
-    sub.textContent = "Team Admins already sign up on cognitrag.com. Log in with that email.";
+    sub.textContent = "Team Admins pay & connect apps on cognitrag.com. Log in with that email.";
     toggle.classList.add("hidden");
     toggle.style.display = "none";
     submitBtn.textContent = "Log In as Admin";
@@ -272,6 +272,23 @@ async function verifyUserAccess(silent = false) {
       state.userEmail = email;
       state.approved = false;
       state.workspaceName = "";
+      if (data.payment_required) {
+        state.requestPending = false;
+        await chrome.storage.local.set({ userEmail: state.userEmail, approved: false, workspaceName: "" });
+        if (reqBox) reqBox.classList.add("hidden");
+        if (status) {
+          status.style.color = "#fbbf24";
+          status.textContent = data.reason || "Subscription payment required on cognitrag.com before using the Extension.";
+        }
+        const webBtn = el("openWebAuthBtn");
+        if (webBtn) {
+          webBtn.classList.remove("hidden");
+          webBtn.textContent = "Open Billing";
+          webBtn.onclick = () => chrome.tabs.create({ url: `${ENV_URLS[state.env].web}/settings` });
+        }
+        updateAuthUI();
+        return;
+      }
       state.requestPending = Boolean(data.request_pending);
       await chrome.storage.local.set({
         userEmail: state.userEmail,
@@ -360,7 +377,7 @@ async function logoutUser() {
   }
   if (el("historyList")) el("historyList").innerHTML = "";
   if (el("chatArea")) {
-    el("chatArea").innerHTML = `<div class="empty-state">Ask your Slack, Jira, Notion, or GitHub knowledge in <strong>English or Hinglish</strong>.</div>`;
+    el("chatArea").innerHTML = `<div class="empty-state">Ask your Microsoft Teams, Slack, Jira, Notion, or GitHub knowledge in <strong>English or Hinglish</strong>.</div>`;
   }
   setMode("voice");
   updateAuthUI();
@@ -645,6 +662,7 @@ async function askQuery(rawQuery, fromCall = false) {
   let answerBuf = "";
   let citations = [];
   let metrics = {};
+  let detectedLang = "en";
   let ttsPromise = null;
   let startedFirstSentenceTts = false;
 
@@ -675,15 +693,17 @@ async function askQuery(rawQuery, fromCall = false) {
       for (const block of parts) {
         if (!block.startsWith("data: ")) continue;
         const evt = JSON.parse(block.slice(6));
-        if (evt.event === "token") {
+        if (evt.event === "meta" && evt.language) {
+          detectedLang = evt.language;
+        } else if (evt.event === "token") {
           answerBuf += evt.token;
           textSpan.textContent = answerBuf;
           el("chatArea").scrollTop = el("chatArea").scrollHeight;
         } else if (evt.event === "first_sentence" && fromCall && !startedFirstSentenceTts && evt.text) {
-          // Saanjh-style streaming TTS: start speaking sentence 1 immediately before full answer finishes!
+          // Saanjh-style streaming TTS: start speaking sentence 1 immediately in the MATCHING language!
           startedFirstSentenceTts = true;
           setOrbState("Speaking", "SPEAKING", "Speaking answer...", true);
-          ttsPromise = speakText(evt.text, "en", true);
+          ttsPromise = speakText(evt.text, detectedLang, true);
         } else if (evt.event === "done") {
           answerBuf = answerBuf || evt.answer || "";
           textSpan.textContent = answerBuf;
@@ -705,18 +725,18 @@ async function askQuery(rawQuery, fromCall = false) {
         await ttsPromise;
       } else if (answerBuf) {
         setOrbState("Speaking", "SPEAKING", "Speaking answer...", true);
-        await speakText(answerBuf, "en", true);
+        await speakText(answerBuf, detectedLang, true);
       }
       showCallCitations(citations);
     } else if (answerBuf) {
-      await speakText(answerBuf, "en", false);
+      await speakText(answerBuf, detectedLang, false);
     }
 
     const replay = document.createElement("button");
     replay.className = "speak-replay";
     replay.type = "button";
     replay.textContent = "🔊 Play voice";
-    replay.addEventListener("click", () => speakText(answerBuf, "en", true));
+    replay.addEventListener("click", () => speakText(answerBuf, detectedLang, true));
     botMsg.appendChild(replay);
     renderCitations(botMsg, citations);
   } catch (err) {
@@ -773,7 +793,9 @@ function listenHandsFreeTurn() {
 
   mr.onstop = async () => {
     if (state.vadFrameId) cancelAnimationFrame(state.vadFrameId);
-    try { ctx.close(); } catch (_) {}
+    try {
+      if (ctx && ctx.state !== "closed") ctx.close().catch(() => {});
+    } catch (_) {}
     if (!state.inCall) return;
 
     const blob = new Blob(chunks, { type: "audio/webm" });
@@ -829,7 +851,12 @@ function listenStreamingTurn() {
   const cleanup = () => {
     try { if (proc) proc.disconnect(); } catch (_) {}
     try { if (src) src.disconnect(); } catch (_) {}
-    try { if (ctx) ctx.close(); } catch (_) {}
+    try {
+      if (ctx && ctx.state !== "closed") {
+        ctx.close().catch(() => {});
+      }
+    } catch (_) {}
+    ctx = null;
     try {
       if (ws && ws.readyState === WebSocket.OPEN) {
         ws.send(JSON.stringify({ type: "close" }));
@@ -850,7 +877,7 @@ function listenStreamingTurn() {
     return;
   }
 
-  ws.onopen = () => {
+  ws.onopen = async () => {
     if (!state.inCall || !state.callStream) {
       cleanup();
       return;
@@ -858,11 +885,16 @@ function listenStreamingTurn() {
     try {
       ctx = new AudioContext({ sampleRate: 16000 });
       state.callAudioCtx = ctx;
+      await ctx.audioWorklet.addModule(chrome.runtime.getURL("pcm-processor.js"));
+      if (!state.inCall || !state.callStream || !ws || ws.readyState !== WebSocket.OPEN) {
+        cleanup();
+        return;
+      }
       src = ctx.createMediaStreamSource(state.callStream);
-      proc = ctx.createScriptProcessor(4096, 1, 1);
-      proc.onaudioprocess = (e) => {
+      proc = new AudioWorkletNode(ctx, "pcm-processor");
+      proc.port.onmessage = (e) => {
         if (!state.inCall || !ws || ws.readyState !== WebSocket.OPEN) return;
-        const input = e.inputBuffer.getChannelData(0);
+        const input = e.data;
         // Saanjh-style barge-in: if user speaks clearly while AI is speaking, interrupt immediately!
         if (paused) {
           let peak = 0;

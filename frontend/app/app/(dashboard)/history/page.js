@@ -10,7 +10,7 @@ export default function HistoryPage() {
   const [planMode, setPlanMode] = useState('solo');
   const [activeTab, setActiveTab] = useState('mine'); // 'mine' | 'team'
   const [sessions, setSessions] = useState([]);
-  const [teamMembers, setTeamMembers] = useState([]);
+  const [teamSessions, setTeamSessions] = useState([]);
   const [loading, setLoading] = useState(true);
 
   const userEmail = (user?.primaryEmailAddress?.emailAddress || '').toLowerCase().trim();
@@ -34,11 +34,11 @@ export default function HistoryPage() {
 
       if (planMode === 'teams') {
         const tRes = await fetch(
-          `${apiBase}/api/v1/history/team-activity?tenant_id=${encodeURIComponent(tenantId)}&admin_user_id=${encodeURIComponent(userEmail)}`
+          `${apiBase}/api/v1/history/team-conversations?tenant_id=${encodeURIComponent(tenantId)}&user_id=${encodeURIComponent(userEmail)}`
         );
         if (tRes.ok) {
           const tData = await tRes.json();
-          setTeamMembers(tData.members || []);
+          setTeamSessions(tData.sessions || []);
         }
       }
     } catch (err) {
@@ -77,8 +77,8 @@ export default function HistoryPage() {
           </h1>
           <p style={{ fontSize: '0.9rem', color: '#334155', margin: '4px 0 0' }}>
             {planMode === 'teams'
-              ? 'View your own conversations and privacy-safe activity dates for your team members.'
-              : 'Your past Voice & Text conversations saved by date.'}
+              ? 'View your own conversations and track shared Q&As across your Team workspace.'
+              : 'Your private Lead Only Voice & Text conversations saved by date.'}
           </p>
         </div>
 
@@ -145,7 +145,7 @@ export default function HistoryPage() {
               cursor: 'pointer',
             }}
           >
-            <Users size={15} /> Team Member Activity
+            <Users size={15} /> Shared Team Chats
           </button>
         </div>
       )}
@@ -265,79 +265,92 @@ export default function HistoryPage() {
           </div>
         )
       ) : (
-        <section style={{
-          background: '#FFFFFF',
-          border: '2px solid #111616',
-          boxShadow: '4px 4px 0 #111616',
-          borderRadius: '14px',
-          padding: '20px',
-        }}>
-          <div style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '6px',
-            padding: '4px 10px',
-            borderRadius: '999px',
-            background: '#A7F3D0',
-            border: '1.5px solid #111616',
-            fontSize: '0.72rem',
-            fontWeight: 800,
-            marginBottom: '12px',
+        teamSessions.length === 0 ? (
+          <section style={{
+            background: '#FFFFFF',
+            border: '2px solid #111616',
+            boxShadow: '4px 4px 0 #111616',
+            borderRadius: '14px',
+            padding: '28px',
+            textAlign: 'center',
+            color: '#334155',
           }}>
-            <ShieldCheck size={13} /> PRIVACY PROTECTED — DATES &amp; ACTIVITY ONLY (NO CHAT CONTENT)
-          </div>
-          {teamMembers.length === 0 ? (
-            <p style={{ color: '#475569', fontSize: '0.88rem', margin: 0 }}>
-              No team member activity recorded yet.
+            <Users size={28} color="#05AD98" style={{ marginBottom: '10px' }} />
+            <div style={{ fontWeight: 800, fontSize: '1.05rem', color: '#111616' }}>No shared team conversations yet</div>
+            <p style={{ margin: '6px 0 0', fontSize: '0.88rem' }}>
+              Once you and your team members ask questions in the Chrome Extension, shared Q&amp;As appear here.
             </p>
-          ) : (
-            <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.86rem' }}>
-                <thead>
-                  <tr style={{ borderBottom: '2px solid #111616', textAlign: 'left', color: '#111616' }}>
-                    <th style={{ padding: '10px 8px' }}>Member Email</th>
-                    <th style={{ padding: '10px 8px' }}>Signed Up</th>
-                    <th style={{ padding: '10px 8px' }}>Last Login</th>
-                    <th style={{ padding: '10px 8px' }}>Conversation Dates</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {teamMembers.map((m) => (
-                    <tr key={m.email} style={{ borderBottom: '1px solid #cbd5e1' }}>
-                      <td style={{ padding: '10px 8px', fontWeight: 700 }}>{m.email}</td>
-                      <td style={{ padding: '10px 8px', color: '#334155' }}>{fmtDate(m.signed_up_at)}</td>
-                      <td style={{ padding: '10px 8px', color: '#334155' }}>{fmtDate(m.last_login_at)}</td>
-                      <td style={{ padding: '10px 8px' }}>
-                        {(m.conversation_dates || []).length === 0 ? (
-                          <span style={{ color: '#64748b' }}>No chats yet</span>
-                        ) : (
-                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px' }}>
-                            {m.conversation_dates.map((cd) => (
-                              <span
-                                key={cd.date}
-                                style={{
-                                  fontSize: '0.72rem',
-                                  fontWeight: 700,
-                                  padding: '2px 8px',
-                                  borderRadius: '999px',
-                                  background: '#F0FDF9',
-                                  border: '1px solid #05AD98',
-                                  color: '#048F7D',
-                                }}
-                              >
-                                {cd.date} ({cd.session_turns})
-                              </span>
-                            ))}
-                          </div>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+          </section>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <div style={{
+              width: 'fit-content',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '4px 10px',
+              borderRadius: '999px',
+              background: '#A7F3D0',
+              border: '1.5px solid #111616',
+              fontSize: '0.72rem',
+              fontWeight: 800,
+            }}>
+              <ShieldCheck size={13} /> SHARED TEAM HISTORY &bull; PRIVATE CHANNEL ANSWERS REMAIN ACL-PROTECTED
             </div>
-          )}
-        </section>
+            {teamSessions.map((sess) => (
+              <section
+                key={sess.date}
+                style={{
+                  background: '#FFFFFF',
+                  border: '2px solid #111616',
+                  boxShadow: '4px 4px 0 #111616',
+                  borderRadius: '14px',
+                  padding: '18px',
+                }}
+              >
+                <div style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  marginBottom: '12px',
+                  paddingBottom: '8px',
+                  borderBottom: '1px solid #cbd5e1',
+                }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontWeight: 800, color: '#048F7D', fontSize: '0.92rem' }}>
+                    <Calendar size={15} /> {sess.date}
+                  </span>
+                  <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#475569' }}>
+                    {sess.count} {sess.count === 1 ? 'conversation' : 'conversations'}
+                  </span>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                  {(sess.turns || []).map((t) => (
+                    <div
+                      key={t.id}
+                      style={{
+                        background: '#F0FDF9',
+                        border: '1.5px solid #111616',
+                        borderRadius: '10px',
+                        padding: '12px',
+                      }}
+                    >
+                      <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: '6px', fontSize: '0.72rem', fontWeight: 700, color: '#048F7D', marginBottom: '4px' }}>
+                        <span>{(t.user_id || 'member')}</span>
+                        <span style={{ textTransform: 'uppercase' }}>{t.mode || 'voice'} &bull; {t.created_at ? t.created_at.slice(11, 16) : ''}</span>
+                      </div>
+                      <div style={{ fontWeight: 800, fontSize: '0.94rem', marginBottom: '4px' }}>
+                        Q: {t.query}
+                      </div>
+                      <div style={{ color: '#0A0A0A', fontSize: '0.9rem', lineHeight: 1.5 }}>
+                        A: {t.answer}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>
+        )
       )}
     </div>
   );

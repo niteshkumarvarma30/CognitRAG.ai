@@ -38,7 +38,7 @@ export default function LaunchVideoSection() {
               color: '#111616',
             }}
           >
-            <Play size={11} fill="#111616" /> 55-Second Walkthrough
+            <Play size={11} fill="#111616" /> 66-Second Walkthrough
           </span>
 
           <h2
@@ -63,7 +63,7 @@ export default function LaunchVideoSection() {
               maxWidth: '440px',
             }}
           >
-            Watch how one spoken question searches Slack, GitHub, Jira, and Notion simultaneously—with verified proof and role-safe access.
+            Watch how one spoken question searches Microsoft Teams, Slack, GitHub, Jira, and Notion simultaneously—with verified proof and role-safe access.
           </p>
 
           {/* Compact Time Saved Comparison Table */}
@@ -91,7 +91,7 @@ export default function LaunchVideoSection() {
                 textTransform: 'uppercase',
               }}
             >
-              <span>Per-Search (4 Tools)</span>
+              <span>Per-Search (5 Tools)</span>
               <span>Avg. Time</span>
             </div>
             {[
@@ -129,7 +129,7 @@ export default function LaunchVideoSection() {
                 color: '#111616',
               }}
             >
-              <span>With Cognitrag Voice</span>
+              <span>With Cognitrag</span>
               <span style={{ whiteSpace: 'nowrap' }}>~2.5 sec</span>
             </div>
           </div>
@@ -162,27 +162,14 @@ export default function LaunchVideoSection() {
               <span style={{ width: 9, height: 9, borderRadius: '50%', background: '#F59E0B' }} />
               <span style={{ width: 9, height: 9, borderRadius: '50%', background: '#05AD98' }} />
               <span style={{ marginLeft: '8px', fontSize: '0.72rem', fontWeight: 700, color: '#111616' }}>
-                Cognitrag — Official Launch Film
+                Cognitrag
               </span>
             </div>
-            <span
-              style={{
-                fontSize: '0.66rem',
-                fontWeight: 800,
-                color: '#065F46',
-                backgroundColor: '#A7F3D0',
-                border: '1px solid #111616',
-                padding: '2px 8px',
-                borderRadius: '999px',
-              }}
-            >
-              HD &bull; Sound On
-            </span>
           </div>
 
           <video
-            src="/videos/Cognitrag_launch_video.mp4?v=3"
-            poster="/videos/launch-poster.png"
+            src="/videos/cognitrag_launch_video.mp4?v=4"
+            poster="/videos/launch-poster.png?v=4"
             controls
             playsInline
             preload="metadata"

@@ -21,6 +21,15 @@ GITHUB_CLIENT_ID = os.environ.get("GITHUB_CLIENT_ID")
 GITHUB_CLIENT_SECRET = os.environ.get("GITHUB_CLIENT_SECRET")
 GITHUB_REDIRECT_URI = f"{os.environ.get('API_BASE_URL', 'http://localhost:8000')}/api/v1/integrations/github/callback"
 
+MSTEAMS_CLIENT_ID = os.environ.get("MSTEAMS_CLIENT_ID")
+MSTEAMS_CLIENT_SECRET = os.environ.get("MSTEAMS_CLIENT_SECRET")
+MSTEAMS_TENANT_ID = os.environ.get("MSTEAMS_TENANT_ID", "common")
+MSTEAMS_REDIRECT_URI = f"{os.environ.get('API_BASE_URL', 'http://localhost:8000')}/api/v1/integrations/msteams/callback"
+MSTEAMS_SCOPES = (
+    "User.Read offline_access Team.ReadBasic.All "
+    "Channel.ReadBasic.All ChannelMessage.Read.All Chat.Read"
+)
+
 @router.get("/api/v1/integrations/notion/auth")
 async def notion_auth(tenant_id: str):
     """Redirects the user to the Notion OAuth approval screen."""
@@ -963,4 +972,145 @@ def get_jira_projects(tenant_id: str):
             
     from fastapi import HTTPException
     raise HTTPException(status_code=500, detail=str(last_err))
+
+
+# ── Microsoft Teams OAuth 2.0 + Microsoft Graph API ──
+
+@router.get("/api/v1/integrations/msteams/auth")
+async def msteams_auth(tenant_id: str):
+    """Redirects the user to Microsoft Entra ID OAuth consent screen for Teams."""
+    from urllib.parse import urlencode
+
+    client_id = os.environ.get("MSTEAMS_CLIENT_ID") or MSTEAMS_CLIENT_ID
+    ms_tenant = os.environ.get("MSTEAMS_TENANT_ID", MSTEAMS_TENANT_ID or "common")
+    if not client_id:
+        raise HTTPException(status_code=500, detail="MSTEAMS_CLIENT_ID not configured in .env")
+
+    params = {
+        "client_id": client_id,
+        "response_type": "code",
+        "redirect_uri": MSTEAMS_REDIRECT_URI,
+        "response_mode": "query",
+        "scope": MSTEAMS_SCOPES,
+        "state": tenant_id,
+        "prompt": "select_account",
+    }
+    auth_url = f"https://login.microsoftonline.com/{ms_tenant}/oauth2/v2.0/authorize?{urlencode(params)}"
+    return RedirectResponse(auth_url)
+
+
+@router.get("/api/v1/integrations/msteams/callback")
+async def msteams_callback(code: Optional[str] = None, state: Optional[str] = None, error: Optional[str] = None):
+    """Receives OAuth code from Microsoft, exchanges for access + refresh tokens, and saves."""
+    if error or not code or not state:
+        print("MS Teams OAuth error:", error)
+        return RedirectResponse(f"{FRONTEND_URL}/integrations?msteams=error")
+
+    client_id = os.environ.get("MSTEAMS_CLIENT_ID") or MSTEAMS_CLIENT_ID
+    client_secret = os.environ.get("MSTEAMS_CLIENT_SECRET") or MSTEAMS_CLIENT_SECRET
+    ms_tenant = os.environ.get("MSTEAMS_TENANT_ID", MSTEAMS_TENANT_ID or "common")
+
+    resp = requests.post(
+        f"https://login.microsoftonline.com/{ms_tenant}/oauth2/v2.0/token",
+        data={
+            "client_id": client_id,
+            "client_secret": client_secret,
+            "grant_type": "authorization_code",
+            "code": code,
+            "redirect_uri": MSTEAMS_REDIRECT_URI,
+            "scope": MSTEAMS_SCOPES,
+        },
+        timeout=15,
+    )
+    if resp.status_code != 200:
+        print("MS Teams Token Exchange Error:", resp.status_code, resp.text[:300])
+        return RedirectResponse(f"{FRONTEND_URL}/integrations?msteams=error")
+
+    data = resp.json()
+    access_token = data.get("access_token")
+    refresh_token = data.get("refresh_token")
+    if not access_token:
+        return RedirectResponse(f"{FRONTEND_URL}/integrations?msteams=error")
+
+    # Fetch Microsoft profile / org display name for workspace badge
+    workspace_name = "Microsoft Teams"
+    try:
+        me_resp = requests.get(
+            "https://graph.microsoft.com/v1.0/me",
+            headers={"Authorization": f"Bearer {access_token}"},
+            timeout=10,
+        )
+        if me_resp.status_code == 200:
+            me = me_resp.json()
+            upn = me.get("userPrincipalName") or me.get("mail") or ""
+            domain = upn.split("@")[1] if "@" in upn else ""
+            workspace_name = f"Teams ({domain})" if domain else (me.get("displayName") or "Microsoft Teams")
+    except Exception:
+        pass
+
+    admin_db = supabase_manager.get_admin_client()
+    uuid_tenant = get_tenant_uuid(state)
+    admin_db.table("tenants").upsert({
+        "id": uuid_tenant,
+        "name": f"User {state}"
+    }, on_conflict="id", ignore_duplicates=True).execute()
+
+    upsert_row = {
+        "tenant_id": uuid_tenant,
+        "integration_type": "msteams",
+        "access_token": access_token,
+        "workspace_name": workspace_name,
+    }
+    if refresh_token:
+        upsert_row["refresh_token"] = refresh_token
+    try:
+        admin_db.table("tenant_integrations").upsert(
+            upsert_row, on_conflict="tenant_id, integration_type"
+        ).execute()
+    except Exception:
+        # Fallback if refresh_token column doesn't exist in this DB
+        upsert_row.pop("refresh_token", None)
+        admin_db.table("tenant_integrations").upsert(
+            upsert_row, on_conflict="tenant_id, integration_type"
+        ).execute()
+
+    return RedirectResponse(f"{FRONTEND_URL}/integrations?msteams=connected")
+
+
+@router.get("/api/v1/integrations/msteams/channels")
+def get_msteams_channels(tenant_id: str):
+    """Lists all joined Microsoft Teams & channels for Resource Picker."""
+    try:
+        from src.integrations.msteams_crawler import MSTeamsCrawler
+        crawler = MSTeamsCrawler(tenant_id)
+        channels = crawler.get_teams_and_channels()
+        return {"channels": channels}
+    except ValueError as ve:
+        raise HTTPException(status_code=400, detail=str(ve))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+class MSTeamsIngestRequest(BaseModel):
+    tenant_id: str
+    channel_id: Optional[str] = None
+
+
+@router.post("/api/v1/ingest/msteams")
+async def ingest_msteams(payload: MSTeamsIngestRequest, background_tasks: BackgroundTasks):
+    """Queues background ingestion of Microsoft Teams channels/messages."""
+    try:
+        from src.integrations.msteams_crawler import MSTeamsCrawler
+        crawler = MSTeamsCrawler(payload.tenant_id)
+        queued = crawler.crawl_and_ingest(background_tasks, selected_channel_key=payload.channel_id)
+        return {
+            "status": "queued",
+            "provider": "msteams",
+            "queued_messages": queued,
+            "message": f"Queued {queued} Microsoft Teams conversations for background indexing.",
+        }
+    except ValueError as ve:
+        raise HTTPException(status_code=400, detail=str(ve))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 

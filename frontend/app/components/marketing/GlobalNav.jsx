@@ -8,6 +8,7 @@ export default function GlobalNav() {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const navLinks = [
+    { label: 'How it Works', href: '#launch-video' },
     { label: 'Product', href: '#demo' },
     { label: 'Integrations', href: '#demo' },
     { label: 'Security', href: '#privacy' },
@@ -29,7 +30,7 @@ export default function GlobalNav() {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
-        height: '64px'
+        height: '72px'
       }}>
         {/* Brand */}
         <Link href="/" style={{
@@ -39,10 +40,10 @@ export default function GlobalNav() {
           color: '#09090B'
         }}>
           <span className="nav-brand-text" style={{
-            fontWeight: 800,
-            fontSize: '1.9rem',
-            letterSpacing: '-0.04em',
-            color: '#09090B',
+            fontWeight: 900,
+            fontSize: '2.45rem',
+            letterSpacing: '-0.045em',
+            color: '#111616',
             lineHeight: 1
           }}>
             Cognitrag
@@ -85,7 +86,7 @@ export default function GlobalNav() {
               backgroundColor: '#0d1b22',
               color: '#FFFFFF',
               textDecoration: 'none',
-              padding: '7px 13px',
+              padding: '7px 14px',
               fontSize: '0.82rem',
               fontWeight: 700,
               borderRadius: '8px',
@@ -96,42 +97,6 @@ export default function GlobalNav() {
           >
             Download Extension
           </a>
-
-          <Link
-            href="/sign-in"
-            style={{
-              color: '#09090B',
-              textDecoration: 'none',
-              padding: '7px 14px',
-              fontSize: '0.85rem',
-              fontWeight: 600,
-              borderRadius: '8px',
-              border: '1px solid #D0D7DE',
-              background: 'linear-gradient(180deg, #FFFFFF 0%, #F4F6F8 100%)',
-              transition: 'all 0.15s ease'
-            }}
-          >
-            Sign In
-          </Link>
-
-          <Link
-            href="/sign-up?plan=teams"
-            style={{
-              backgroundColor: '#05AD98',
-              color: '#FFFFFF',
-              textDecoration: 'none',
-              borderRadius: '8px',
-              padding: '8px 15px',
-              fontSize: '0.85rem',
-              fontWeight: 600,
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              boxShadow: '0 2px 8px rgba(5, 173, 152, 0.24)'
-            }}
-          >
-            Start Free Trial <ArrowRight size={14} />
-          </Link>
           </div>
 
           <button

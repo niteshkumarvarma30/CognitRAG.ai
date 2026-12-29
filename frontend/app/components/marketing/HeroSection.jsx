@@ -17,52 +17,36 @@ import { getApiUrl } from '@/lib/api';
 
 const DEMOS = [
   {
-    key: 'spark',
-    label: 'GitHub',
-    tabUrl: 'github.com/org/spark-fork/pull/4512',
-    tabBadge: 'GitHub • PR #4512',
-    tabTitle: 'Fix TaskSchedulerImpl deadlock on executor loss',
-    tabBody: 'Resolves simultaneous stage cancellation & executor termination inside the cluster scheduler.',
-    tabHighlight: 'Decouples stage-abort notifications from the TaskSchedulerImpl synchronized lock.',
-    query: 'Bhai, Spark deadlock wala issue kis PR mein fix hua tha?',
-    spokenQuery: 'भाई, स्पार्क डेडलॉक वाला इश्यू किस पीआर में फिक्स हुआ था?',
+    key: 'msteams',
+    label: 'MS Teams',
+    tabUrl: 'teams.microsoft.com/l/channel/platform-eng',
+    tabBadge: 'Microsoft Teams • Platform Eng',
+    tabTitle: 'Release window moved to October 15',
+    tabBody: 'Ananya Nair confirmed staging passed all checks and locked the final production cutover slot.',
+    tabHighlight: 'Q3 billing launch approved for October 15 — zero blockers remaining.',
+    query: 'Teams mein release window ka kya update tha?',
+    spokenQuery: 'टीम्स में रिलीज़ विंडो का क्या अपडेट था?',
     queryLang: 'hi',
-    answer: 'PR #4512 fixed the deadlock by decoupling stage-abort notifications from the TaskSchedulerImpl lock when Kubernetes executors drop.',
+    answer: 'In the Platform Eng Teams channel, Ananya confirmed the Q3 billing launch is approved for October 15 with zero blockers.',
     citations: [
-      { src: 'GITHUB', meta: 'PR #4512 • Chen Wei', text: 'Decoupled stage-abort notifications from TaskSchedulerImpl lock...' },
+      { src: 'MS TEAMS', meta: 'Platform Eng • Ananya Nair', text: 'Release window locked for October 15; staging passed all checks.' },
     ],
-  },
-  {
-    key: 'billing',
-    label: 'Jira',
-    tabUrl: 'org.atlassian.net/browse/BILL-101',
-    tabBadge: 'Jira • BILL-101',
-    tabTitle: 'Staging checkout returns 401 Unauthorized',
-    tabBody: 'Linked GitHub PR #45 rotated keys inside AWS Secrets Manager and restored staging checkout.',
-    tabHighlight: 'Staging EC2 instance received live Stripe keys instead of sandbox test keys.',
-    query: 'Staging pe checkout 401 error kyun aa raha tha?',
-    spokenQuery: 'स्टेजिंग पर चेकआउट 401 एरर क्यों आ रहा था?',
-    queryLang: 'hi',
-    answer: 'Staging was using live Stripe production keys instead of test keys. PR #45 rotated them in Secrets Manager and resolved BILL-101.',
-    citations: [
-      { src: 'SLACK', meta: '#engineering-alerts • SRE', text: 'AWS EC2 instance injected with live keys instead of sandbox keys.' },
-    ],
-  },
-  {
-    key: 'prd',
-    label: 'Notion',
-    tabUrl: 'notion.so/org/q3-billing-migration-prd',
-    tabBadge: 'Notion • PRD',
-    tabTitle: 'Q3 Billing Migration — Target Schedule',
-    tabBody: 'Staging runs on AWS EC2; production runs on AWS ECS with OAuth 2.0 + PKCE.',
-    tabHighlight: 'Target launch date is October 15.',
-    query: 'When is the billing migration launch date according to the PRD?',
-    spokenQuery: 'When is the billing migration launch date according to the PRD?',
-    queryLang: 'en',
-    answer: 'According to the Q3 Billing Migration PRD, the committed launch date is October 15.',
-    citations: [
-      { src: 'NOTION', meta: 'PRD • Priya Sharma', text: 'Target launch delivery date is committed for October 15.' },
-    ],
+    theme: {
+      fontFamily: '"Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif',
+      bg: '#F5F5F5',
+      barBg: '#464775',
+      barText: '#FFFFFF',
+      barLabel: 'Microsoft Teams',
+      titleColor: '#242424',
+      bodyColor: '#424242',
+      badgeBg: '#E8EBFA',
+      badgeColor: '#444791',
+      badgeBorder: '#C5CBE9',
+      accent: '#5B5FC7',
+      highlightBg: '#E8EBFA',
+      highlightBorder: '#5B5FC7',
+      highlightText: '#242424',
+    },
   },
   {
     key: 'slack',
@@ -79,6 +63,118 @@ const DEMOS = [
     citations: [
       { src: 'SLACK', meta: '#eng-standup • Arjun Mehta', text: 'Rotated sk_live_ to sk_test_ in AWS Secrets Manager.' },
     ],
+    theme: {
+      fontFamily: '"Lato", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+      bg: '#FFFFFF',
+      barBg: '#3F0E40',
+      barText: '#FFFFFF',
+      barLabel: 'Slack  •  #eng-standup',
+      titleColor: '#1D1C1D',
+      bodyColor: '#454245',
+      badgeBg: '#F4EDE4',
+      badgeColor: '#4A154B',
+      badgeBorder: '#DFD3DF',
+      accent: '#4A154B',
+      highlightBg: '#FDF2F8',
+      highlightBorder: '#E01E5A',
+      highlightText: '#1D1C1D',
+    },
+  },
+  {
+    key: 'github',
+    label: 'GitHub',
+    tabUrl: 'github.com/org/spark-fork/pull/4512',
+    tabBadge: 'GitHub • PR #4512',
+    tabTitle: 'Fix TaskSchedulerImpl deadlock on executor loss',
+    tabBody: 'Resolves simultaneous stage cancellation & executor termination inside the cluster scheduler.',
+    tabHighlight: 'Decouples stage-abort notifications from the TaskSchedulerImpl synchronized lock.',
+    query: 'Bhai, Spark deadlock wala issue kis PR mein fix hua tha?',
+    spokenQuery: 'भाई, स्पार्क डेडलॉक वाला इश्यू किस पीआर में फिक्स हुआ था?',
+    queryLang: 'hi',
+    answer: 'PR #4512 fixed the deadlock by decoupling stage-abort notifications from the TaskSchedulerImpl lock when Kubernetes executors drop.',
+    citations: [
+      { src: 'GITHUB', meta: 'PR #4512 • Chen Wei', text: 'Decoupled stage-abort notifications from TaskSchedulerImpl lock...' },
+    ],
+    theme: {
+      fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif',
+      bg: '#FFFFFF',
+      barBg: '#24292F',
+      barText: '#FFFFFF',
+      barLabel: 'GitHub  /  spark-fork  /  PR #4512',
+      titleColor: '#1F2328',
+      bodyColor: '#59636E',
+      badgeBg: '#DAFBE1',
+      badgeColor: '#1A7F37',
+      badgeBorder: '#ACEEBB',
+      accent: '#0969DA',
+      highlightBg: '#DDF4FF',
+      highlightBorder: '#0969DA',
+      highlightText: '#1F2328',
+    },
+  },
+  {
+    key: 'jira',
+    label: 'Jira',
+    tabUrl: 'org.atlassian.net/browse/BILL-101',
+    tabBadge: 'Jira • BILL-101',
+    tabTitle: 'Staging checkout returns 401 Unauthorized',
+    tabBody: 'Linked GitHub PR #45 rotated keys inside AWS Secrets Manager and restored staging checkout.',
+    tabHighlight: 'Staging EC2 instance received live Stripe keys instead of sandbox test keys.',
+    query: 'Staging pe checkout 401 error kyun aa raha tha?',
+    spokenQuery: 'स्टेजिंग पर चेकआउट 401 एरर क्यों आ रहा था?',
+    queryLang: 'hi',
+    answer: 'Staging was using live Stripe production keys instead of test keys. PR #45 rotated them in Secrets Manager and resolved BILL-101.',
+    citations: [
+      { src: 'SLACK', meta: '#engineering-alerts • SRE', text: 'AWS EC2 instance injected with live keys instead of sandbox keys.' },
+    ],
+    theme: {
+      fontFamily: '"Atlassian Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+      bg: '#F7F8F9',
+      barBg: '#0052CC',
+      barText: '#FFFFFF',
+      barLabel: 'Jira Software  •  BILL-101',
+      titleColor: '#172B4D',
+      bodyColor: '#44546F',
+      badgeBg: '#E9F2FF',
+      badgeColor: '#0C66E4',
+      badgeBorder: '#CCE0FF',
+      accent: '#0052CC',
+      highlightBg: '#E9F2FF',
+      highlightBorder: '#0052CC',
+      highlightText: '#172B4D',
+    },
+  },
+  {
+    key: 'notion',
+    label: 'Notion',
+    tabUrl: 'notion.so/org/q3-billing-migration-prd',
+    tabBadge: 'Notion • PRD',
+    tabTitle: 'Q3 Billing Migration — Target Schedule',
+    tabBody: 'Staging runs on AWS EC2; production runs on AWS ECS with OAuth 2.0 + PKCE.',
+    tabHighlight: 'Target launch date is October 15.',
+    query: 'When is the billing migration launch date according to the PRD?',
+    spokenQuery: 'When is the billing migration launch date according to the PRD?',
+    queryLang: 'en',
+    answer: 'According to the Q3 Billing Migration PRD, the committed launch date is October 15.',
+    citations: [
+      { src: 'NOTION', meta: 'PRD • Priya Sharma', text: 'Target launch delivery date is committed for October 15.' },
+    ],
+    theme: {
+      fontFamily: 'ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif',
+      bg: '#FFFFFF',
+      barBg: '#F7F6F3',
+      barText: '#37352F',
+      barLabel: 'Notion  •  Q3 Billing PRD',
+      titleColor: '#37352F',
+      bodyColor: '#5F5E5B',
+      badgeBg: '#F1F1EF',
+      badgeColor: '#37352F',
+      badgeBorder: '#E3E2E0',
+      accent: '#37352F',
+      highlightBg: '#FBF3DB',
+      highlightBorder: '#DFAB01',
+      highlightText: '#37352F',
+    },
   },
 ];
 
@@ -262,38 +358,21 @@ export default function HeroSection() {
             </h1>
 
             <p style={{
-              fontSize: '1.05rem',
-              lineHeight: 1.6,
+              fontSize: '1.22rem',
+              lineHeight: 1.68,
               color: '#0A0A0A',
-              margin: 0,
-              maxWidth: '500px'
+              margin: '6px 0 0',
+              maxWidth: '540px'
             }}>
-              Sign up, get your Chrome Extension, and install it. Connect Slack, GitHub, Jira, and Notion once. Open the Chrome Side Panel, speak in{' '}
-              <strong style={{ color: '#000000', fontWeight: 800, fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif', fontStyle: 'italic', fontSize: '1.06em' }}>English or Hinglish</strong>, and get instant answers backed by clickable source proof.
+              Sign up, get your Chrome Extension, and install it. Connect{' '}
+              <strong style={{ color: '#5B5FC7', fontWeight: 800 }}>Microsoft Teams</strong>,{' '}
+              <strong style={{ color: '#4A154B', fontWeight: 800 }}>Slack</strong>,{' '}
+              <strong style={{ color: '#24292F', fontWeight: 800 }}>GitHub</strong>,{' '}
+              <strong style={{ color: '#0052CC', fontWeight: 800 }}>Jira</strong>, and{' '}
+              <strong style={{ color: '#37352F', fontWeight: 800, borderBottom: '2px solid #DFAB01' }}>Notion</strong>{' '}
+              once. Open the Chrome Side Panel, speak in{' '}
+              <strong style={{ color: '#000000', fontWeight: 800, fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif', fontStyle: 'italic', fontSize: '1.04em' }}>English or Hinglish</strong>, and get instant answers backed by clickable source proof.
             </p>
-
-            <a
-              href="/downloads/cognitrag-chrome-extension.zip"
-              download="cognitrag-chrome-extension.zip"
-              onClick={() => { fetch(`${getApiUrl()}/api/v1/analytics/extension-download`, { method: 'POST', keepalive: true }).catch(() => {}); }}
-              style={{
-                width: 'fit-content',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '7px',
-                padding: '9px 16px',
-                borderRadius: '9px',
-                backgroundColor: '#0d1b22',
-                color: '#FFFFFF',
-                textDecoration: 'none',
-                fontSize: '0.85rem',
-                fontWeight: 700,
-                border: '1.5px solid #111616',
-                boxShadow: '3px 3px 0 #05AD98'
-              }}
-            >
-              Download Chrome Extension (.zip) <ArrowRight size={13} />
-            </a>
           </div>
 
           {/* Compact Single-Line Solo & Teams Buttons (Bottom-aligned with right mockup) */}
@@ -319,7 +398,7 @@ export default function HeroSection() {
                 whiteSpace: 'nowrap'
               }}
             >
-              Solo &bull; $4/mo <ArrowRight size={13} />
+              Lead Only &bull; $4/mo <ArrowRight size={13} />
             </a>
             <a
               href="/sign-up?plan=teams"
@@ -342,7 +421,7 @@ export default function HeroSection() {
                 whiteSpace: 'nowrap'
               }}
             >
-              Teams &bull; $19/mo (10 Seats) <ArrowRight size={13} />
+              Team &bull; $19/mo (10 Seats) <ArrowRight size={13} />
             </a>
           </div>
         </div>
@@ -471,91 +550,113 @@ export default function HeroSection() {
               </div>
             </div>
 
-            {/* Layered Workspace: Background Active App + Floating Cognitrag Voice Overlay */}
-            <div className="hero-browser-grid" style={{ position: 'relative', flex: 1, display: 'grid', gridTemplateColumns: '0.9fr 1.1fr', minHeight: '425px' }}>
-              {/* Background App Tab (Cycles Slack / Jira / Notion / GitHub) */}
+            {/* Layered Workspace: Authentic App Tab + Overlaid Cognitrag Chrome Extension Side Panel */}
+            <div className="hero-browser-grid" style={{ position: 'relative', flex: 1, display: 'grid', gridTemplateColumns: '0.94fr 1.06fr', minHeight: '425px', backgroundColor: current.theme.bg, transition: 'background-color 0.25s ease' }}>
+              {/* Background App Tab (Authentic colors & font for all 5 apps) */}
               <div style={{
-                padding: '20px 18px',
-                backgroundColor: '#F4F6F6',
+                padding: '0 0 18px 0',
+                backgroundColor: current.theme.bg,
+                fontFamily: current.theme.fontFamily,
                 display: 'flex',
                 flexDirection: 'column',
-                gap: '12px',
-                borderRight: '1px solid #DCE0E0'
+                borderRight: '1px solid #DCE0E0',
+                transition: 'all 0.25s ease'
               }}>
-                <span style={{
-                  width: 'fit-content',
-                  fontSize: '0.69rem',
-                  fontWeight: 700,
-                  padding: '3px 10px',
-                  borderRadius: '999px',
-                  backgroundColor: '#FFFFFF',
-                  border: '1px solid #BBBFBF',
-                  color: '#111616'
-                }}>
-                  {current.tabBadge}
-                </span>
-
-                <div style={{ fontSize: '1.02rem', fontWeight: 750, color: '#111616', lineHeight: 1.32 }}>
-                  {current.tabTitle}
-                </div>
-
-                <p style={{ margin: 0, fontSize: '0.82rem', color: '#0A0A0A', lineHeight: 1.55 }}>
-                  {current.tabBody}
-                </p>
-
-                {/* Warm Editorial Highlight (Reference-inspired!) */}
+                {/* Authentic App Mini Header Strip */}
                 <div style={{
-                  backgroundColor: '#A7F3D0',
-                  color: '#111616',
-                  padding: '9px 11px',
-                  borderRadius: '7px',
-                  fontSize: '0.79rem',
-                  fontWeight: 650,
-                  lineHeight: 1.45,
-                  boxShadow: '0 2px 8px rgba(17, 22, 22, 0.08)'
+                  backgroundColor: current.theme.barBg,
+                  color: current.theme.barText,
+                  padding: '8px 16px',
+                  fontSize: '0.73rem',
+                  fontWeight: 700,
+                  letterSpacing: '0.01em',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  borderBottom: '1px solid rgba(0,0,0,0.08)'
                 }}>
-                  {current.tabHighlight}
+                  <span>{current.theme.barLabel}</span>
+                  <span style={{ fontSize: '0.62rem', opacity: 0.85, fontWeight: 600 }}>Live Tab</span>
                 </div>
 
-                <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  <div style={{ fontSize: '0.64rem', fontWeight: 700, color: '#878787', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                    Background App
+                <div style={{ padding: '16px 18px 0', display: 'flex', flexDirection: 'column', gap: '12px', flex: 1 }}>
+                  <span style={{
+                    width: 'fit-content',
+                    fontSize: '0.69rem',
+                    fontWeight: 700,
+                    padding: '3px 10px',
+                    borderRadius: '999px',
+                    backgroundColor: current.theme.badgeBg,
+                    border: `1px solid ${current.theme.badgeBorder}`,
+                    color: current.theme.badgeColor
+                  }}>
+                    {current.tabBadge}
+                  </span>
+
+                  <div style={{ fontSize: '1.02rem', fontWeight: 700, color: current.theme.titleColor, lineHeight: 1.32 }}>
+                    {current.tabTitle}
                   </div>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px' }}>
-                    {DEMOS.map((d, i) => (
-                      <button
-                        key={d.key}
-                        type="button"
-                        onClick={() => setActiveIdx(i)}
-                        style={{
-                          fontSize: '0.67rem',
-                          fontWeight: 700,
-                          padding: '3px 8px',
-                          borderRadius: '999px',
-                          border: i === activeIdx ? '1px solid #05AD98' : '1px solid #BBBFBF',
-                          backgroundColor: i === activeIdx ? '#E6F7F5' : '#FFFFFF',
-                          color: i === activeIdx ? '#048F7D' : '#6B7070',
-                          cursor: 'pointer'
-                        }}
-                      >
-                        {d.label}
-                      </button>
-                    ))}
+
+                  <p style={{ margin: 0, fontSize: '0.82rem', color: current.theme.bodyColor, lineHeight: 1.55 }}>
+                    {current.tabBody}
+                  </p>
+
+                  {/* Authentic App Highlight Callout */}
+                  <div style={{
+                    backgroundColor: current.theme.highlightBg,
+                    color: current.theme.highlightText,
+                    borderLeft: `3.5px solid ${current.theme.highlightBorder}`,
+                    padding: '9px 11px',
+                    borderRadius: '4px 7px 7px 4px',
+                    fontSize: '0.79rem',
+                    fontWeight: 600,
+                    lineHeight: 1.45,
+                    boxShadow: '0 2px 6px rgba(17, 22, 22, 0.06)'
+                  }}>
+                    {current.tabHighlight}
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '0.71rem', color: '#05AD98', fontWeight: 650 }}>
-                    <CheckCircle2 size={13} />
-                    Context auto-detected
+
+                  <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    <div style={{ fontSize: '0.64rem', fontWeight: 700, color: '#878787', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                      Background App (5 Connected)
+                    </div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px' }}>
+                      {DEMOS.map((d, i) => (
+                        <button
+                          key={d.key}
+                          type="button"
+                          onClick={() => setActiveIdx(i)}
+                          style={{
+                            fontSize: '0.66rem',
+                            fontWeight: 700,
+                            padding: '3px 8px',
+                            borderRadius: '999px',
+                            border: i === activeIdx ? `1.5px solid ${d.theme.accent}` : '1px solid #BBBFBF',
+                            backgroundColor: i === activeIdx ? d.theme.badgeBg : '#FFFFFF',
+                            color: i === activeIdx ? d.theme.badgeColor : '#6B7070',
+                            cursor: 'pointer'
+                          }}
+                        >
+                          {d.label}
+                        </button>
+                      ))}
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '0.71rem', color: '#05AD98', fontWeight: 650 }}>
+                      <CheckCircle2 size={13} />
+                      Context auto-detected
+                    </div>
                   </div>
                 </div>
               </div>
 
-              {/* OVERLAY: Actual Cognitrag Chrome Extension with Dark Voice Call Orb */}
+              {/* OVERLAY: Actual Cognitrag Chrome Extension Side Panel floating over the live app */}
               <div style={{
                 position: 'relative',
                 backgroundColor: '#FFFFFF',
                 display: 'flex',
                 flexDirection: 'column',
-                boxShadow: '-16px 0 36px rgba(17, 22, 22, 0.14)',
+                borderLeft: '2px solid #111616',
+                boxShadow: '-14px 0 34px rgba(17, 22, 22, 0.22)',
                 zIndex: 2
               }}>
                 {/* Extension Header */}

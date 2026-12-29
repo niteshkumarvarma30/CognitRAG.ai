@@ -37,29 +37,29 @@ export default function RazorpayUpgradeModal({
   const planOptions = [
     {
       id: 'solo',
-      name: 'Solo Plan',
+      name: 'Lead Only Plan',
       price: '₹2,499',
       period: '/month',
-      badge: 'Popular',
+      badge: '1 Seat',
       queries: '2,500 verified queries/mo',
       features: [
         '2,500 Verified Hybrid CRAG queries',
-        '1 Workspace Seat',
+        '1 Seat (Lead Only — no member signups)',
         'Full claim citations & confidence scores',
-        'Google Drive & PDF ingestion'
+        'MS Teams, Slack, Jira, Notion & GitHub voice search'
       ]
     },
     {
       id: 'teams',
-      name: 'Teams Plan',
+      name: 'Team Plan',
       price: '₹7,999',
       period: '/month',
       badge: 'Best Value',
       queries: '15,000 verified queries/mo',
       features: [
         '15,000 Verified queries/mo',
-        '5 Included Team Seats',
-        'Slack Bot (/ask), Jira & GitHub Bots',
+        '10 Included Team Seats',
+        'Shared team chat history (ACL-safe)',
         'Role-Based Access Control (RBAC)'
       ]
     }

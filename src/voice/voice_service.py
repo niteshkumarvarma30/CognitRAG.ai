@@ -134,14 +134,19 @@ def transcribe_audio_with_fallback(
     }
 
 
+# Primary Cartesia female voices (language-routed)
+CARTESIA_VOICE_EN = "6c6e47ac-862e-45ed-9c18-4b5882baa605"  # English female
+CARTESIA_VOICE_HI = "4459a9a5-69d6-4680-b970-e13dc51845b6"  # Siya (Hindi / Hinglish female)
+
+
 def synthesize_speech_with_fallback(
     text: str,
     language: str = "en",
 ) -> Tuple[bytes, str, str, int]:
     """
-    Convert short spoken answer text to audio bytes:
-      1. Primary: Cartesia Sonic-3 (WAV 24kHz)
-      2. Fallback: Sarvam AI Bulbul TTS (WAV)
+    Convert short spoken answer text to audio bytes (Female voice only, keep-alive):
+      1. Primary:  Cartesia Sonic-3 (Siya for hi/mixed, English female for en)
+      2. Fallback: Deepgram aura-asteria-en (en) / Sarvam bulbul:v3 priya (hi/mixed)
     Returns: (audio_bytes, media_type, provider_used, latency_ms)
     """
     clean_text = (text or "").strip()
@@ -150,14 +155,23 @@ def synthesize_speech_with_fallback(
 
     t0 = time.time()
     ca_key = _env("CARTESIA_API_KEY")
-    ca_voice = _env("CARTESIA_VOICE_ID", "a0e99841-438c-4a64-b679-ae501e7d53b7")
-    preferred = _env("VOICE_PROVIDER", "deepgram_cartesia")
+    dg_key = _env("DEEPGRAM_API_KEY")
+    dg_voice = _env("DEEPGRAM_TTS_VOICE", "aura-asteria-en")
+    sv_key = _env("SARVAM_API_KEY")
+    sv_speaker = _env("SARVAM_TTS_SPEAKER", "priya")
+    is_hinglish = language in ("hi", "hi-latn", "mixed")
+    lang_code = "hi" if is_hinglish else "en"
     errors = []
 
-    # 1. Primary: Cartesia Sonic-3
-    if ca_key and preferred != "sarvam":
+    def _try_cartesia() -> Tuple[bytes, str, str, int] | None:
+        if not ca_key:
+            return None
+        ca_voice = (
+            _env("CARTESIA_VOICE_ID_HI", CARTESIA_VOICE_HI)
+            if is_hinglish
+            else _env("CARTESIA_VOICE_ID_EN", CARTESIA_VOICE_EN)
+        )
         try:
-            lang_code = "hi" if language in ("hi", "hi-latn", "mixed") else "en"
             resp = _HTTP_SESSION.post(
                 "https://api.cartesia.ai/tts/bytes",
                 headers={
@@ -179,17 +193,37 @@ def synthesize_speech_with_fallback(
                 timeout=15,
             )
             if resp.status_code == 200 and resp.content:
-                return resp.content, "audio/wav", "cartesia/sonic-3", int((time.time() - t0) * 1000)
+                return resp.content, "audio/wav", f"cartesia/sonic-3 ({'siya' if is_hinglish else 'en'})", int((time.time() - t0) * 1000)
             errors.append(f"cartesia HTTP {resp.status_code}: {resp.text[:100]}")
         except Exception as e:
             errors.append(f"cartesia: {str(e)[:120]}")
+        return None
 
-    # 2. Fallback: Sarvam AI Bulbul TTS
-    sv_key = _env("SARVAM_API_KEY")
-    if sv_key:
-        t1 = time.time()
+    def _try_deepgram() -> Tuple[bytes, str, str, int] | None:
+        if not dg_key:
+            return None
         try:
-            resp = requests.post(
+            resp = _HTTP_SESSION.post(
+                f"https://api.deepgram.com/v1/speak?model={dg_voice}&encoding=linear16&sample_rate=24000&container=wav",
+                headers={
+                    "Authorization": f"Token {dg_key}",
+                    "Content-Type": "application/json",
+                },
+                json={"text": clean_text[:1000]},
+                timeout=15,
+            )
+            if resp.status_code == 200 and resp.content:
+                return resp.content, "audio/wav", f"deepgram/{dg_voice} (fallback)", int((time.time() - t0) * 1000)
+            errors.append(f"deepgram TTS HTTP {resp.status_code}: {resp.text[:100]}")
+        except Exception as e:
+            errors.append(f"deepgram TTS: {str(e)[:120]}")
+        return None
+
+    def _try_sarvam() -> Tuple[bytes, str, str, int] | None:
+        if not sv_key:
+            return None
+        try:
+            resp = _HTTP_SESSION.post(
                 "https://api.sarvam.ai/text-to-speech",
                 headers={
                     "api-subscription-key": sv_key,
@@ -197,9 +231,9 @@ def synthesize_speech_with_fallback(
                 },
                 json={
                     "inputs": [clean_text[:500]],
-                    "target_language_code": "hi-IN" if language in ("hi", "hi-latn", "mixed") else "en-IN",
-                    "speaker": "meera",
-                    "model": "bulbul:v1",
+                    "target_language_code": "hi-IN" if is_hinglish else "en-IN",
+                    "speaker": sv_speaker,
+                    "model": "bulbul:v3",
                 },
                 timeout=15,
             )
@@ -207,9 +241,17 @@ def synthesize_speech_with_fallback(
                 audios = resp.json().get("audios") or []
                 if audios:
                     wav_bytes = base64.b64decode(audios[0])
-                    return wav_bytes, "audio/wav", "sarvam/bulbul (fallback)", int((time.time() - t1) * 1000)
-            errors.append(f"sarvam TTS HTTP {resp.status_code}")
+                    return wav_bytes, "audio/wav", f"sarvam/bulbul:v3 ({sv_speaker} fallback)", int((time.time() - t0) * 1000)
+            errors.append(f"sarvam TTS HTTP {resp.status_code}: {resp.text[:100]}")
         except Exception as e:
             errors.append(f"sarvam TTS: {str(e)[:120]}")
+        return None
+
+    # Primary: Cartesia Sonic-3 -> smart language fallback (Sarvam for hi, Deepgram for en)
+    order = (_try_cartesia, _try_sarvam, _try_deepgram) if is_hinglish else (_try_cartesia, _try_deepgram, _try_sarvam)
+    for fn in order:
+        result = fn()
+        if result is not None:
+            return result
 
     raise RuntimeError(f"All TTS providers failed: {'; '.join(errors)}")

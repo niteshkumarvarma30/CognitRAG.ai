@@ -33,8 +33,11 @@ from src.retrieval.hybrid import (
 VOICE_SYSTEM_PROMPT = (
     "You are Cognitrag Voice, a fast and precise engineering assistant. "
     "Answer the user's question in 1 to 2 concise spoken sentences using ONLY the provided context. "
+    "CRITICAL LANGUAGE RULE: Match the exact language of the user's ORIGINAL question. "
+    "If the user asked in English, reply strictly in English. "
+    "If the user asked in Hindi or Hinglish, reply strictly in natural conversational Hinglish (Roman script, easy to speak aloud). "
     "Do NOT use markdown bullets, code fences, tables, or read raw URLs aloud. "
-    "If the context does not contain the answer, say you could not find it in the workspace records."
+    "If the context does not contain the answer, say so in the same language."
 )
 
 # Option B: Vertex AI gemini-2.5-flash PRIMARY (billed to GCP credits, 1M+ TPM)
@@ -71,6 +74,14 @@ def _get_vertex_model():
         return None
 
 
+def _vertex_gen_config(max_tokens: int) -> Dict[str, Any]:
+    return {
+        "temperature": 0.0,
+        "max_output_tokens": max_tokens,
+        "thinking_config": {"thinking_budget": 0},
+    }
+
+
 def _stream_vertex_tokens(prompt_text: str):
     """Yields text chunks from Vertex AI gemini-2.5-flash streaming."""
     model = _get_vertex_model()
@@ -78,10 +89,7 @@ def _stream_vertex_tokens(prompt_text: str):
         raise RuntimeError("Vertex AI model unavailable")
     responses = model.generate_content(
         prompt_text,
-        generation_config={
-            "temperature": 0.0,
-            "max_output_tokens": 300,
-        },
+        generation_config=_vertex_gen_config(1024),
         stream=True,
     )
     for r in responses:
@@ -150,7 +158,7 @@ def _translate_hinglish_fast(query: str) -> str:
         if model is not None:
             r = model.generate_content(
                 prompt,
-                generation_config={"temperature": 0.0, "max_output_tokens": 128},
+                generation_config=_vertex_gen_config(512),
             )
             out = (getattr(r, "text", None) or "").strip().strip('"')
             if out:
@@ -473,12 +481,22 @@ def run_voice_fast_path_stream(
     # Build full prompt string for Vertex AI primary
     history_block = ""
     if history_msgs:
-        history_block = "\n".join(f"{h['role'].upper()}: {h['content']}" for h in history_msgs) + "\n\n"
+        formatted = "\n".join(f"{h['role'].upper()}: {h['content']}" for h in history_msgs)
+        history_block = (
+            "Previous conversation (background reference ONLY — DO NOT re-answer these questions):\n"
+            f"{formatted}\n\n"
+        )
+    lang_directive = (
+        "Reply strictly in ENGLISH only (ignore the language of previous chat turns)."
+        if lang == "en"
+        else "Reply strictly in natural conversational HINGLISH (Roman script, NOT Devanagari)."
+    )
     vertex_prompt = (
         f"{VOICE_SYSTEM_PROMPT}\n\n"
         f"{history_block}"
         f"Context:\n{context_text}\n\n"
-        f"Question: {normalized_query}"
+        f"CURRENT QUESTION (answer ONLY this question): {normalized_query}\n"
+        f"Language instruction: {lang_directive}"
     )
 
     used_model = f"vertex/{VERTEX_VOICE_MODEL}"

@@ -31,7 +31,7 @@ export default function Footer() {
               margin: 0,
               maxWidth: '300px'
             }}>
-              Your team&apos;s memory, with proof. Connecting Slack, GitHub, Jira and Notion for Hinglish-speaking engineering teams.
+              Your team&apos;s memory, with proof. Connecting Microsoft Teams, Slack, GitHub, Jira and Notion for Hinglish-speaking engineering teams.
             </p>
           </div>
 

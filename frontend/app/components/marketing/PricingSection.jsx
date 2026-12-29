@@ -5,39 +5,39 @@ import { Check, ArrowRight } from 'lucide-react';
 export default function PricingSection({ onOpenEarlyAccess }) {
   const plans = [
     {
-      name: 'Solo',
-      badge: 'Individual',
+      name: 'Lead Only',
+      badge: '1 Seat',
       price: '$4',
       period: '/ month',
-      desc: 'For individual founders & engineers connecting their own Slack, Jira, Notion & GitHub.',
+      desc: 'For a single lead, manager, or engineer querying Microsoft Teams, Slack, Jira, Notion & GitHub via their own extension.',
       features: [
-        '1 User Seat',
+        '1 Seat (Lead Only — no member signups)',
         '2,500 verified queries / month',
-        'Connect Slack, GitHub, Jira & Notion',
+        'Connect MS Teams, Slack, GitHub, Jira & Notion',
         'Voice AI Chrome Extension Side Panel',
-        'Auto-sync from Slack, Jira, Notion & GitHub',
+        'Private chat history only (no raw app browsing)',
         'Hinglish & English + clickable citations'
       ],
-      ctaText: 'Start Solo Trial',
+      ctaText: 'Start Lead Only',
       href: '/sign-up?plan=solo',
       signInHref: '/sign-in?plan=solo',
       isPrimary: false
     },
     {
-      name: 'Teams',
+      name: 'Team',
       badge: 'Most Popular',
       price: '$19',
       period: '/ month',
-      desc: 'For engineering and product teams who want shared memory & Voice AI right inside Chrome.',
+      desc: 'For teams who want shared voice Q&A and shared chat history right inside Chrome.',
       features: [
         '10 User Seats included',
         '15,000 verified queries / month',
-        'Everything in Solo plan',
-        'Admin connects 4 apps once for the team',
-        'Tenant-isolated database & Neo4j graph',
+        'Everything in Lead Only',
+        'Admin connects apps once & grants member access',
+        'Shared team chat history (ACL-safe)',
         'Fail-closed role & channel permissions'
       ],
-      ctaText: 'Start Teams Trial',
+      ctaText: 'Start Team Plan',
       href: '/sign-up?plan=teams',
       signInHref: '/sign-in?plan=teams',
       isPrimary: true
@@ -50,7 +50,7 @@ export default function PricingSection({ onOpenEarlyAccess }) {
       desc: 'For larger teams needing custom seat counts, custom query limits, and hands-on onboarding.',
       features: [
         'Custom seats & monthly query limits',
-        'All 4 integrations (Slack, GitHub, Jira, Notion)',
+        'All 5 integrations (MS Teams, Slack, GitHub, Jira, Notion)',
         'Voice AI Chrome Extension for every team',
         'Custom workspace setup & onboarding',
         'Dedicated founder/engineering support'
@@ -85,7 +85,7 @@ export default function PricingSection({ onOpenEarlyAccess }) {
             maxWidth: '500px',
             margin: '0 auto'
           }}>
-            Choose the plan that fits your team. Every plan includes all 4 integrations and full citation receipts.
+            Choose the plan that fits your team. Every plan includes all 5 integrations and full citation receipts.
           </p>
         </div>
 

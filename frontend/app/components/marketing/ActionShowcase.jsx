@@ -146,7 +146,7 @@ export default function ActionShowcase() {
               Chrome Extension
             </span>
             <h2 className="font-serif-headline" style={{ fontSize: 'clamp(1.8rem, 3.2vw, 2.5rem)', margin: 0, lineHeight: 1.15, color: '#111616' }}>
-              Ask while you browse Slack, Jira, Notion &amp; GitHub
+              Ask while you browse Microsoft Teams, Slack, Jira, Notion &amp; GitHub
             </h2>
             <p style={{ margin: 0, fontSize: '0.98rem', color: '#0A0A0A', lineHeight: 1.6 }}>
               No more jumping across 10 open tabs to remember who fixed an issue or where a decision was made. Tap the Side Panel handle, speak in English or Hinglish, and keep working.
@@ -181,7 +181,7 @@ export default function ActionShowcase() {
               Every spoken reply backed by clickable proof
             </h2>
             <p style={{ margin: 0, fontSize: '0.98rem', color: '#0A0A0A', lineHeight: 1.6 }}>
-              Cognitrag cross-checks all 4 connected apps in parallel and only shows sources you are allowed to open. Private channels stay strictly hidden from unauthorized members.
+              Cognitrag cross-checks all 5 connected apps in parallel and only shows sources you are allowed to open. Private channels stay strictly hidden from unauthorized members.
             </p>
             <Link href="#plans" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: '#048F7D', fontWeight: 700, fontSize: '0.92rem', textDecoration: 'none' }}>
               Compare Solo &amp; Teams <ArrowRight size={15} />

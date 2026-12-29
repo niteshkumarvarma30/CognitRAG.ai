@@ -60,8 +60,8 @@ export default function SettingsPage() {
             </div>
             <p style={{ margin: '4px 0 0', fontSize: '0.82rem', color: '#94a3b8', lineHeight: 1.45 }}>
               {activePlan === 'teams'
-                ? 'After connecting the 4 apps, your team members only need to install the Chrome Extension and sign in with their work email — no OAuth setup required.'
-                : 'After connecting your 4 apps, open the Cognitrag Side Panel in Chrome with the same email, tap Mic, and ask in English or Hinglish.'}
+                ? 'After connecting the 5 apps, your team members only need to install the Chrome Extension and sign in with their work email — no OAuth setup required.'
+                : 'After connecting your 5 apps, open the Cognitrag Side Panel in Chrome with the same email, tap Mic, and ask in English or Hinglish.'}
             </p>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
@@ -93,7 +93,7 @@ export default function SettingsPage() {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
             <h2 style={{ fontSize: '1.1rem', fontWeight: 600, margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
               <CreditCard size={18} style={{ color: activePlan === 'teams' ? '#818cf8' : '#10b981' }} /> 
-              Subscription Tier: {activePlan === 'teams' ? 'Teams Plan ($19/mo)' : 'Solo Plan ($4/mo)'}
+              Subscription Tier: {activePlan === 'teams' ? 'Team Plan ($19/mo)' : 'Lead Only ($4/mo)'}
             </h2>
             <span style={{
               fontSize: '0.75rem',
@@ -123,7 +123,7 @@ export default function SettingsPage() {
                 {activePlan === 'teams' ? '10 Included Seats' : '1 Seat (Personal)'}
               </div>
               <div style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '2px' }}>
-                {activePlan === 'teams' ? 'Up to 10 team members' : 'Single user workspace'}
+                {activePlan === 'teams' ? 'Up to 10 team members (shared history)' : 'Single-seat Lead Only workspace'}
               </div>
             </div>
           </div>

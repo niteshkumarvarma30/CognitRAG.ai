@@ -21,6 +21,15 @@ import { getApiUrl } from '@/lib/api';
 
 const CONNECTORS = [
   {
+    id: 'msteams',
+    title: 'Microsoft Teams',
+    description: 'Sync Teams channels & threads via Graph API.',
+    icon: MessageSquare,
+    accent: '#E0E7FF',
+    iconColor: '#4338CA',
+    authPath: '/api/v1/integrations/msteams/auth',
+  },
+  {
     id: 'slack',
     title: 'Slack',
     description: 'Index public & private channels.',
@@ -60,6 +69,7 @@ const CONNECTORS = [
 
 const SOURCE_BADGE = {
   slack: { bg: '#FCE7F3', color: '#9D174D' },
+  msteams: { bg: '#E0E7FF', color: '#3730A3' },
   github: { bg: '#E2E8F0', color: '#0F172A' },
   jira: { bg: '#DBEAFE', color: '#1E40AF' },
   notion: { bg: '#A7F3D0', color: '#065F46' },
@@ -132,6 +142,7 @@ export default function IntegrationsPage() {
         setPlanMode(savedPlan === 'teams' ? 'teams' : 'solo');
       }
       if (params.get('slack') === 'connected') localStorage.setItem('cognitrag_integration_slack', 'connected');
+      if (params.get('msteams') === 'connected') localStorage.setItem('cognitrag_integration_msteams', 'connected');
       if (params.get('github') === 'connected' || params.get('status') === 'success') {
         localStorage.setItem('cognitrag_integration_github', 'connected');
       }
@@ -228,13 +239,13 @@ export default function IntegrationsPage() {
               marginBottom: '6px',
             }}>
               {planMode === 'teams' ? <Shield size={12} /> : <BookOpen size={12} />}
-              {planMode === 'teams' ? 'TEAMS ADMIN WORKSPACE' : 'SOLO WORKSPACE'}
+              {planMode === 'teams' ? 'TEAM WORKSPACE' : 'LEAD ONLY WORKSPACE'}
             </span>
             <h1 style={{ fontSize: '1.75rem', fontWeight: 800, letterSpacing: '-0.03em', color: '#111616', margin: 0 }}>
               {planMode === 'teams' ? 'Workspace Integrations & Documents' : 'My Connected Apps & Documents'}
             </h1>
             <p style={{ fontSize: '0.9rem', color: '#0A0A0A', margin: '4px 0 0' }}>
-              Connect Slack, GitHub, Jira &amp; Notion once and manage every indexed document from one place.
+              Connect Microsoft Teams, Slack, GitHub, Jira &amp; Notion once and manage every indexed source from one place.
             </p>
           </div>
 
@@ -269,7 +280,7 @@ export default function IntegrationsPage() {
         }}>
           <div style={{ background: '#FFFFFF', border: '2px solid #111616', boxShadow: '4px 4px 0 #111616', borderRadius: '12px', padding: '14px 18px' }}>
             <div style={{ fontSize: '0.72rem', color: '#0A0A0A', fontWeight: 800 }}>CONNECTED APPS</div>
-            <div style={{ fontSize: '1.6rem', fontWeight: 800, color: '#05AD98', marginTop: '2px' }}>{connectedCount} / 4</div>
+            <div style={{ fontSize: '1.6rem', fontWeight: 800, color: '#05AD98', marginTop: '2px' }}>{connectedCount} / 5</div>
           </div>
           <div style={{ background: '#FFFFFF', border: '2px solid #111616', boxShadow: '4px 4px 0 #111616', borderRadius: '12px', padding: '14px 18px' }}>
             <div style={{ fontSize: '0.72rem', color: '#0A0A0A', fontWeight: 800 }}>INDEXED DOCUMENTS</div>
@@ -283,10 +294,10 @@ export default function IntegrationsPage() {
           )}
         </div>
 
-        {/* Compact 4-App Grid (Balanced 2x2 / 4-col) */}
+        {/* 5-App Grid (Microsoft Teams, Slack, GitHub, Jira, Notion) */}
         <div style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(205px, 1fr))',
           gap: '16px',
           marginBottom: '1.75rem',
         }}>

@@ -1087,8 +1087,8 @@ async def voice_stt_websocket_endpoint(ws: WebSocket):
         "&smart_format=true"
         "&punctuate=true"
         "&interim_results=true"
-        "&endpointing=250"
-        "&utterance_end_ms=1000"
+        "&endpointing=550"
+        "&utterance_end_ms=1100"
         "&encoding=linear16"
         "&sample_rate=16000"
         "&channels=1"
@@ -1515,11 +1515,50 @@ def _resolve_pending_requests_for_email(email: str) -> None:
         _write_access_requests(items)
 
 
+SUPERADMIN_EMAIL = "niteshkumarvarma5722@gmail.com"
+PAYMENT_BYPASS_EMAILS = {SUPERADMIN_EMAIL, "varnityakumar5722@gmail.com"}
+TEAM_SEAT_LIMIT = 10
+
+
+def _is_tenant_paid(sb, tenant_uuid: str, email: Optional[str] = None) -> bool:
+    """Checks if a workspace has completed Razorpay/Stripe payment (no DDL change needed)."""
+    if (email or "").strip().lower() in PAYMENT_BYPASS_EMAILS:
+        return True
+    try:
+        tx_res = (
+            sb.table("transactions")
+            .select("id, operation_type")
+            .eq("tenant_id", tenant_uuid)
+            .ilike("operation_type", "%_upgrade_%")
+            .limit(1)
+            .execute()
+        )
+        if tx_res.data:
+            return True
+    except Exception:
+        pass
+    try:
+        t_res = (
+            sb.table("tenants")
+            .select("owner_user_id")
+            .eq("id", tenant_uuid)
+            .limit(1)
+            .execute()
+        )
+        if t_res.data:
+            owner_em = str(t_res.data[0].get("owner_user_id") or "").strip().lower()
+            if owner_em in PAYMENT_BYPASS_EMAILS:
+                return True
+    except Exception:
+        pass
+    return False
+
+
 def _get_tenant_workspace_name(sb, tenant_uuid: str) -> Dict[str, Any]:
     try:
         t_res = (
             sb.table("tenants")
-            .select("id, name, plan")
+            .select("id, name, plan, owner_user_id")
             .eq("id", tenant_uuid)
             .limit(1)
             .execute()
@@ -1528,25 +1567,45 @@ def _get_tenant_workspace_name(sb, tenant_uuid: str) -> Dict[str, Any]:
             row = t_res.data[0]
             raw_name = row.get("name") or ""
             configured = not _is_default_workspace_name(raw_name)
+            plan = (row.get("plan") or "solo").strip().lower()
+            is_team = plan == "teams"
+            owner_em = str(row.get("owner_user_id") or "").strip().lower()
+            paid = _is_tenant_paid(sb, tenant_uuid, email=owner_em)
             return {
                 "workspace_name": raw_name if configured else "",
                 "raw_name": raw_name,
                 "is_configured": configured,
-                "plan": row.get("plan") or "solo",
+                "plan": "teams" if is_team else "solo",
+                "plan_label": "Team" if is_team else "Lead Only",
+                "history_visibility": "shared_team" if is_team else "self",
+                "is_paid": paid,
+                "payment_required": not paid,
             }
     except Exception:
         pass
-    return {"workspace_name": "", "raw_name": "", "is_configured": False, "plan": "solo"}
+    return {
+        "workspace_name": "",
+        "raw_name": "",
+        "is_configured": False,
+        "plan": "solo",
+        "plan_label": "Lead Only",
+        "history_visibility": "self",
+        "is_paid": False,
+        "payment_required": True,
+    }
 
 
 @router.get("/api/v1/workspace/profile")
-def get_workspace_profile(tenant_id: str):
-    """Returns workspace name and whether the user has completed one-time naming."""
+def get_workspace_profile(tenant_id: str, user_email: Optional[str] = ""):
+    """Returns workspace name, plan, and payment status before one-time naming."""
     from src.database.supabase_client import supabase_manager
 
     uuid_tid = _resolve_uuid_tenant(tenant_id)
     sb = supabase_manager.get_admin_client()
     info = _get_tenant_workspace_name(sb, uuid_tid)
+    if (user_email or "").strip().lower() in PAYMENT_BYPASS_EMAILS:
+        info["is_paid"] = True
+        info["payment_required"] = False
     return {"tenant_id": uuid_tid, **info}
 
 
@@ -1554,11 +1613,12 @@ class WorkspaceProfileUpdateRequest(BaseModel):
     tenant_id: str
     workspace_name: str
     plan: Optional[str] = None
+    user_email: Optional[str] = None
 
 
 @router.post("/api/v1/workspace/profile")
 def update_workspace_profile(payload: WorkspaceProfileUpdateRequest):
-    """Sets the workspace name once for Solo or Team Admin users."""
+    """Sets the workspace name once for Lead Only or Team Admin users (requires active payment)."""
     from src.database.supabase_client import supabase_manager
 
     name = (payload.workspace_name or "").strip()
@@ -1569,6 +1629,12 @@ def update_workspace_profile(payload: WorkspaceProfileUpdateRequest):
 
     uuid_tid = _resolve_uuid_tenant(payload.tenant_id)
     sb = supabase_manager.get_admin_client()
+
+    if not _is_tenant_paid(sb, uuid_tid, email=payload.user_email):
+        raise HTTPException(
+            status_code=402,
+            detail="Payment required before creating your workspace. Please complete subscription checkout first.",
+        )
 
     existing = sb.table("tenants").select("id, plan").eq("id", uuid_tid).limit(1).execute()
     if existing.data:
@@ -1699,6 +1765,14 @@ def grant_or_update_member_access(payload: WorkspaceMemberAccessRequest):
     uuid_tid = _resolve_uuid_tenant(payload.tenant_id)
     sb = supabase_manager.get_admin_client()
 
+    # Enforce Team-only seat grants + 10-seat cap
+    profile = _get_tenant_workspace_name(sb, uuid_tid)
+    if profile.get("plan") != "teams":
+        raise HTTPException(
+            status_code=403,
+            detail="Lead Only is a single-seat plan. Upgrade to Team ($19/mo) to grant access to team members.",
+        )
+
     existing = (
         sb.table("workspace_members")
         .select("id")
@@ -1716,6 +1790,18 @@ def grant_or_update_member_access(payload: WorkspaceMemberAccessRequest):
         )
         _resolve_pending_requests_for_email(uid)
         return {"status": "updated", "member": res.data[0] if res.data else {"user_id": uid, "role": role}}
+
+    count_res = (
+        sb.table("workspace_members")
+        .select("id")
+        .eq("tenant_id", uuid_tid)
+        .execute()
+    )
+    if len(count_res.data or []) >= (TEAM_SEAT_LIMIT - 1):
+        raise HTTPException(
+            status_code=403,
+            detail=f"Team seat limit reached ({TEAM_SEAT_LIMIT} total seats including Admin).",
+        )
 
     res = (
         sb.table("workspace_members")
@@ -2019,6 +2105,79 @@ def get_my_conversation_history(tenant_id: str, user_id: str):
     }
 
 
+@router.get("/api/v1/history/team-conversations")
+def get_team_shared_conversations(tenant_id: str, user_id: Optional[str] = ""):
+    """
+    Shared Team Chat History (Team plan only):
+    Returns conversations across the workspace so Admin + approved Members can track each other's Q&As.
+    Excludes admin/exec-restricted turns when viewed by a non-admin member.
+    """
+    from src.database.supabase_client import supabase_manager
+
+    uuid_tid = _resolve_uuid_tenant(tenant_id)
+    caller_email = (user_id or "").strip().lower()
+    sb = supabase_manager.get_admin_client()
+    profile = _get_tenant_workspace_name(sb, uuid_tid)
+    if profile.get("plan") != "teams":
+        raise HTTPException(
+            status_code=403,
+            detail="Shared team chat history is only available on the Team plan.",
+        )
+
+    is_caller_admin = False
+    if caller_email == SUPERADMIN_EMAIL:
+        is_caller_admin = True
+    else:
+        try:
+            t_res = sb.table("tenants").select("owner_user_id").eq("id", uuid_tid).limit(1).execute()
+            if t_res.data and str(t_res.data[0].get("owner_user_id") or "").strip().lower() == caller_email:
+                is_caller_admin = True
+        except Exception:
+            pass
+        if not is_caller_admin and caller_email:
+            try:
+                m_res = (
+                    sb.table("workspace_members")
+                    .select("role")
+                    .eq("tenant_id", uuid_tid)
+                    .eq("user_id", caller_email)
+                    .limit(1)
+                    .execute()
+                )
+                if m_res.data:
+                    role = str(m_res.data[0].get("role") or "member").strip().lower()
+                    is_caller_admin = role in {"admin", "owner", "exec", "lead"}
+            except Exception:
+                pass
+
+    all_turns = _read_json_list(CONVERSATIONS_FILE)
+    team_turns = []
+    for t in all_turns:
+        if t.get("tenant_id") != uuid_tid:
+            continue
+        acl_level = str(t.get("acl_level") or t.get("role") or "public").strip().lower()
+        if not is_caller_admin and acl_level in {"admin", "exec", "private"}:
+            continue
+        team_turns.append(t)
+
+    team_turns.sort(key=lambda x: x.get("created_at") or "", reverse=True)
+    grouped: Dict[str, List[Dict[str, Any]]] = {}
+    for t in team_turns:
+        d = t.get("date") or (t.get("created_at") or "")[:10] or "Unknown"
+        grouped.setdefault(d, []).append(t)
+
+    sessions = [
+        {"date": d, "count": len(turns), "turns": turns}
+        for d, turns in sorted(grouped.items(), reverse=True)
+    ]
+    return {
+        "tenant_id": uuid_tid,
+        "workspace_name": profile.get("workspace_name") or "Team Workspace",
+        "total_turns": len(team_turns),
+        "sessions": sessions,
+    }
+
+
 @router.get("/api/v1/history/team-activity")
 def get_team_member_activity_metadata(tenant_id: str, admin_user_id: Optional[str] = ""):
     """
@@ -2243,10 +2402,32 @@ async def check_extension_access(http_request: Request, payload: Optional[Extens
         role = str(row.get("role") or "member").strip().lower()
         is_admin = role in {"admin", "owner", "exec", "lead"}
         profile = _get_tenant_workspace_name(sb, row["tenant_id"])
+        is_paid = profile.get("is_paid", False) or (email in PAYMENT_BYPASS_EMAILS)
+        if not is_paid:
+            return {
+                "approved": False,
+                "registered": True,
+                "payment_required": True,
+                "is_paid": False,
+                "plan": profile.get("plan") or "teams",
+                "plan_label": profile.get("plan_label") or "Team",
+                "account_type": "admin" if is_admin else "member",
+                "email": email,
+                "tenant_id": row["tenant_id"],
+                "workspace_name": profile["workspace_name"] or "Team Workspace",
+                "role": role,
+                "permissions": [],
+                "reason": "Subscription payment required for this Team workspace. Please ask your Team Admin to complete payment on cognitrag.com.",
+            }
         _record_user_login_event(email, row["tenant_id"], role)
         return {
             "approved": True,
             "registered": True,
+            "payment_required": False,
+            "is_paid": True,
+            "plan": profile.get("plan") or "teams",
+            "plan_label": profile.get("plan_label") or "Team",
+            "history_visibility": profile.get("history_visibility") or "shared_team",
             "account_type": "admin" if is_admin else "member",
             "email": email,
             "tenant_id": row["tenant_id"],
@@ -2296,12 +2477,35 @@ async def check_extension_access(http_request: Request, payload: Optional[Extens
     if owner_tenant:
         raw_name = owner_tenant.get("name") or ""
         wname = raw_name if not _is_default_workspace_name(raw_name) else "My Workspace"
+        owner_plan = (owner_tenant.get("plan") or "solo").strip().lower()
+        is_team = owner_plan == "teams"
+        is_paid = _is_tenant_paid(sb, owner_tenant["id"], email=email)
+        if not is_paid:
+            return {
+                "approved": False,
+                "registered": True,
+                "payment_required": True,
+                "is_paid": False,
+                "account_type": "owner",
+                "plan": "teams" if is_team else "solo",
+                "plan_label": "Team" if is_team else "Lead Only",
+                "email": email,
+                "tenant_id": owner_tenant["id"],
+                "workspace_name": wname,
+                "role": "owner",
+                "permissions": [],
+                "reason": "Subscription payment required. Complete payment on cognitrag.com to activate your workspace and Chrome Extension.",
+            }
         _record_user_login_event(email, owner_tenant["id"], "owner")
         return {
             "approved": True,
             "registered": True,
+            "payment_required": False,
+            "is_paid": True,
             "account_type": "owner",
-            "plan": owner_tenant.get("plan") or "solo",
+            "plan": "teams" if is_team else "solo",
+            "plan_label": "Team" if is_team else "Lead Only",
+            "history_visibility": "shared_team" if is_team else "self",
             "email": email,
             "tenant_id": owner_tenant["id"],
             "workspace_name": wname,
@@ -2378,14 +2582,21 @@ def request_extension_access(payload: ExtensionAccessRequestPayload):
     if target:
         t_lower = target.lower()
         try:
-            all_t = sb.table("tenants").select("id, name, owner_user_id").execute()
+            all_t = sb.table("tenants").select("id, name, plan, owner_user_id").execute()
             for t in all_t.data or []:
                 tname = str(t.get("name") or "").strip().lower()
                 owner = str(t.get("owner_user_id") or "").strip().lower()
                 if (tname and tname == t_lower) or (owner and owner == t_lower):
+                    if (t.get("plan") or "solo").strip().lower() != "teams":
+                        raise HTTPException(
+                            status_code=403,
+                            detail="This workspace is a single-seat Lead Only plan. Team member access requests are only available on Team plans.",
+                        )
                     matched_tenant_id = t["id"]
                     matched_workspace_name = t.get("name") if not _is_default_workspace_name(t.get("name")) else target
                     break
+        except HTTPException:
+            raise
         except Exception:
             pass
 

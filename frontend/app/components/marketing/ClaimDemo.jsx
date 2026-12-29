@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { Mic, Volume2, MessageSquare, GitPullRequest, Bug, FileText, CheckCircle2, Shield, Zap, Layers, ArrowRight } from 'lucide-react';
 
 const SOURCES = [
+  { key: 'msteams', name: 'MS Teams', icon: MessageSquare, sample: 'Platform Team: release window moved to October 15' },
   { key: 'slack', name: 'Slack', icon: MessageSquare, sample: '#engineering-alerts: live keys injected in staging' },
   { key: 'github', name: 'GitHub', icon: GitPullRequest, sample: 'PR #4512: decoupled lock in TaskSchedulerImpl' },
   { key: 'jira', name: 'Jira', icon: Bug, sample: 'BILL-101: linked to PR #45 staging key rotation' },
@@ -11,23 +12,23 @@ const SOURCES = [
 
 const SETUP_FLOWS = {
   solo: {
-    label: 'Solo Flow (1 Seat)',
-    subtitle: 'Connect your own 4 apps once and start asking by voice in under 3 minutes.',
+    label: 'Lead Only Flow (1 Seat)',
+    subtitle: 'Complete payment, connect your apps once, and query everything from your Chrome Extension.',
     steps: [
-      { num: '01', title: 'Sign up as Solo', desc: 'Click Start Solo and sign in with the email you use across your work apps.' },
-      { num: '02', title: 'Connect 4 Apps via OAuth', desc: 'Link Slack, GitHub, Jira & Notion from your dashboard in one click each.' },
+      { num: '01', title: 'Sign up & pay as Lead Only', desc: 'Complete checkout ($4/mo) to unlock your workspace name and Chrome Extension.' },
+      { num: '02', title: 'Connect 5 apps via OAuth', desc: 'Link Microsoft Teams, Slack, GitHub, Jira & Notion once — no raw app data is browsed in Cognitrag.' },
       { num: '03', title: 'Pick channels & sync', desc: 'Select only the repos, channels, projects & PRD pages you want indexed.' },
       { num: '04', title: 'Ask in Chrome Extension', desc: 'Open the Side Panel with the same email, tap Mic, and speak in English or Hinglish.' },
     ],
   },
   teams: {
-    label: 'Teams Admin Flow (10+ Seats)',
-    subtitle: 'Admin connects once for the entire company—members just install the extension & ask.',
+    label: 'Team Flow (10 Seats)',
+    subtitle: 'Admin pays & connects once for the team—members install the extension & share Q&A history.',
     steps: [
-      { num: '01', title: 'Admin signs up as Teams', desc: 'Founder or Team Lead creates the workspace and completes OAuth for all 4 apps once.' },
+      { num: '01', title: 'Admin signs up & pays', desc: 'Complete checkout ($19/mo) to create the Team workspace and connect apps once.' },
       { num: '02', title: 'Invite bot & pick sources', desc: 'Invite @Cognitrag into public or private Slack channels and pick repos, Jira & Notion.' },
-      { num: '03', title: 'Grant member access', desc: 'Track logged-in teammates in the Teams Admin Console and grant Admin or Member roles.' },
-      { num: '04', title: 'Team speaks & verifies', desc: 'Members install Chrome Extension with their work email—private channels stay blocked automatically.' },
+      { num: '03', title: 'Grant member access', desc: 'Approve teammates in Team Access Settings (up to 10 total seats including Admin).' },
+      { num: '04', title: 'Team speaks & tracks chats', desc: 'Members ask in the extension and share ACL-safe Q&As in Chat History.' },
     ],
   },
 };
@@ -59,10 +60,10 @@ export default function ClaimDemo() {
             margin: '0 0 10px',
             fontWeight: 700
           }}>
-            One spoken question. Four systems searched in parallel.
+            One spoken question. Five systems searched in parallel.
           </h2>
           <p style={{ margin: 0, fontSize: '0.96rem', color: '#0A0A0A', lineHeight: 1.55 }}>
-            Your voice hits Slack, GitHub, Jira, and Notion simultaneously—returning one verified spoken answer with clickable source links.
+            Your voice hits Microsoft Teams, Slack, GitHub, Jira, and Notion simultaneously—returning one verified spoken answer with clickable source links.
           </p>
         </div>
 
@@ -131,48 +132,65 @@ export default function ClaimDemo() {
             <circle cx="32" cy="12" r="3.5" fill="#05AD98" />
           </svg>
 
-          {/* CENTER: 4 Animated Integration Cards */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-            {SOURCES.map((s, idx) => {
-              const Icon = s.icon;
-              const isActive = idx === pulseIdx;
-              return (
-                <button
-                  key={s.key}
-                  type="button"
-                  onClick={() => setPulseIdx(idx)}
-                  style={{
-                    textAlign: 'left',
-                    cursor: 'pointer',
-                    backgroundColor: isActive ? '#E6F7F5' : '#FFFFFF',
-                    border: isActive ? '1.5px solid #05AD98' : '1px solid #BBBFBF',
-                    borderRadius: '11px',
-                    padding: '12px',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '6px',
-                    transition: 'all 0.25s ease',
-                    boxShadow: isActive ? '0 6px 18px rgba(5, 173, 152, 0.16)' : 'none'
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontWeight: 700, fontSize: '0.84rem', color: '#111616' }}>
-                      <Icon size={15} color={isActive ? '#05AD98' : '#878787'} />
-                      {s.name}
-                    </span>
-                    <span style={{
-                      width: 8,
-                      height: 8,
-                      borderRadius: '50%',
-                      backgroundColor: isActive ? '#05AD98' : '#BBBFBF'
-                    }} />
-                  </div>
-                  <div style={{ fontSize: '0.71rem', color: isActive ? '#048F7D' : '#878787', lineHeight: 1.35 }}>
-                    {isActive ? 'Matched & linked' : 'Parallel search'}
-                  </div>
-                </button>
-              );
-            })}
+          {/* CENTER: 5 Animated Integration Cards (2 — 1 centered — 2 layout) */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            {[
+              [SOURCES[0], SOURCES[1]],
+              [SOURCES[2]],
+              [SOURCES[3], SOURCES[4]],
+            ].map((row, rowIdx) => (
+              <div
+                key={rowIdx}
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: row.length === 1 ? 'minmax(140px, 58%)' : '1fr 1fr',
+                  justifyContent: 'center',
+                  gap: '10px',
+                }}
+              >
+                {row.map((s) => {
+                  const idx = SOURCES.indexOf(s);
+                  const Icon = s.icon;
+                  const isActive = idx === pulseIdx;
+                  return (
+                    <button
+                      key={s.key}
+                      type="button"
+                      onClick={() => setPulseIdx(idx)}
+                      style={{
+                        textAlign: 'left',
+                        cursor: 'pointer',
+                        backgroundColor: isActive ? '#E6F7F5' : '#FFFFFF',
+                        border: isActive ? '1.5px solid #05AD98' : '1px solid #BBBFBF',
+                        borderRadius: '11px',
+                        padding: '12px',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '6px',
+                        transition: 'all 0.25s ease',
+                        boxShadow: isActive ? '0 6px 18px rgba(5, 173, 152, 0.16)' : 'none'
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontWeight: 700, fontSize: '0.84rem', color: '#111616' }}>
+                          <Icon size={15} color={isActive ? '#05AD98' : '#878787'} />
+                          {s.name}
+                        </span>
+                        <span style={{
+                          width: 8,
+                          height: 8,
+                          borderRadius: '50%',
+                          backgroundColor: isActive ? '#05AD98' : '#BBBFBF'
+                        }} />
+                      </div>
+                      <div style={{ fontSize: '0.71rem', color: isActive ? '#048F7D' : '#878787', lineHeight: 1.35 }}>
+                        {isActive ? 'Matched & linked' : 'Parallel search'}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
           </div>
 
           {/* Animated SVG Connector 2 */}
@@ -228,7 +246,7 @@ export default function ClaimDemo() {
               border: '2px solid #111616',
               boxShadow: '3px 3px 0 #111616'
             }}>
-              All 4 apps searched simultaneously
+              All 5 apps searched simultaneously
             </div>
           </div>
         </div>
@@ -300,7 +318,7 @@ export default function ClaimDemo() {
                     transition: 'all 0.15s ease'
                   }}
                 >
-                  {mode === 'solo' ? 'Solo Setup' : 'Teams Admin Setup'}
+                  {mode === 'solo' ? 'Lead Only Setup' : 'Team Setup'}
                 </button>
               ))}
             </div>
@@ -355,7 +373,7 @@ export default function ClaimDemo() {
               border: '2px solid #111616',
               boxShadow: '3px 3px 0 #111616'
             }}>
-              Solo or Teams live in under 3 minutes!
+              Lead Only or Team live in under 3 minutes!
             </div>
           </div>
         </div>
