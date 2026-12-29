@@ -14,6 +14,7 @@ import {
 } from '@/components/marketing';
 import ActionShowcase from '@/components/marketing/ActionShowcase';
 import LaunchVideoSection from '@/components/marketing/LaunchVideoSection';
+import FoundersSection from '@/components/marketing/FoundersSection';
 import { useAuth } from '@clerk/nextjs';
 import { getApiUrl } from '@/lib/api';
 
@@ -56,6 +57,7 @@ export default function LandingPage() {
         <PrivacySection />
         <PricingSection onOpenEarlyAccess={() => setEarlyAccessOpen(true)} />
         <StartupMarqueeBanner />
+        <FoundersSection />
         <FAQSection />
       </main>
       <Footer />
