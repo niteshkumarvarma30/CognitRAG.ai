@@ -1,5 +1,5 @@
 'use client';
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, Check, Zap, Shield, ArrowRight, Sparkles, CreditCard, Loader2 } from 'lucide-react';
 import { getApiUrl } from '@/lib/api';
 
@@ -31,14 +31,40 @@ export default function RazorpayUpgradeModal({
   const [selectedPlan, setSelectedPlan] = useState('solo');
   const [isProcessing, setIsProcessing] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [livePricing, setLivePricing] = useState({
+    usd_to_inr_rate: 87.0,
+    rate_source: 'fallback',
+    plans: {
+      solo: { amount_usd: 4, amount_inr: 348 },
+      teams: { amount_usd: 19, amount_inr: 1653 },
+    },
+  });
+
+  useEffect(() => {
+    if (!isOpen) return;
+    let active = true;
+    fetch(`${getApiBase()}/billing/pricing`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (active && data?.plans?.solo && data?.plans?.teams) {
+          setLivePricing(data);
+        }
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [isOpen]);
 
   if (!isOpen) return null;
+
+  const soloInfo = livePricing.plans?.solo || { amount_usd: 4, amount_inr: 348 };
+  const teamsInfo = livePricing.plans?.teams || { amount_usd: 19, amount_inr: 1653 };
 
   const planOptions = [
     {
       id: 'solo',
       name: 'Lead Only Plan',
-      price: '₹2,499',
+      price: `$${soloInfo.amount_usd}`,
+      inrSub: `≈ ₹${Number(soloInfo.amount_inr).toLocaleString('en-IN')} via Razorpay`,
       period: '/month',
       badge: '1 Seat',
       queries: '2,500 verified queries/mo',
@@ -52,7 +78,8 @@ export default function RazorpayUpgradeModal({
     {
       id: 'teams',
       name: 'Team Plan',
-      price: '₹7,999',
+      price: `$${teamsInfo.amount_usd}`,
+      inrSub: `≈ ₹${Number(teamsInfo.amount_inr).toLocaleString('en-IN')} via Razorpay`,
       period: '/month',
       badge: 'Best Value',
       queries: '15,000 verified queries/mo',
@@ -270,6 +297,9 @@ export default function RazorpayUpgradeModal({
                   <div style={{ marginTop: '8px' }}>
                     <span style={{ fontSize: '1.45rem', fontWeight: 800, color: '#38BDF8' }}>{plan.price}</span>
                     <span style={{ fontSize: '0.78rem', color: '#64748B' }}>{plan.period}</span>
+                    <div style={{ fontSize: '0.74rem', color: '#94A3B8', marginTop: '2px', fontWeight: 600 }}>
+                      {plan.inrSub}
+                    </div>
                   </div>
 
                   <div style={{ fontSize: '0.78rem', color: '#CBD5E1', marginTop: '6px', fontWeight: 600 }}>
@@ -326,7 +356,7 @@ export default function RazorpayUpgradeModal({
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.76rem', color: '#64748B' }}>
             <Shield size={14} style={{ color: '#10B981' }} />
-            <span>Secured by Razorpay &bull; UPI & Cards Accepted</span>
+            <span>Secured by Razorpay &bull; Live FX: $1 = ₹{livePricing.usd_to_inr_rate}</span>
           </div>
 
           <button
@@ -356,7 +386,9 @@ export default function RazorpayUpgradeModal({
               </>
             ) : (
               <>
-                <span>Pay {selectedPlan === 'solo' ? '₹2,499' : '₹7,999'}</span>
+                <span>
+                  Pay ₹{Number(selectedPlan === 'solo' ? soloInfo.amount_inr : teamsInfo.amount_inr).toLocaleString('en-IN')} (${selectedPlan === 'solo' ? soloInfo.amount_usd : teamsInfo.amount_usd})
+                </span>
                 <ArrowRight size={15} />
               </>
             )}

@@ -125,7 +125,11 @@ async def stripe_webhook(request: Request, stripe_signature: Optional[str] = Hea
 # ==============================================================================
 
 import uuid
-from src.billing.razorpay_client import create_razorpay_order, verify_razorpay_payment
+from src.billing.razorpay_client import (
+    create_razorpay_order,
+    verify_razorpay_payment,
+    get_live_plan_pricing,
+)
 from src.billing.quota_guard import check_query_quota, PLAN_QUOTAS
 
 def _normalize_tenant_uuid(tenant_id: str) -> str:
@@ -145,10 +149,16 @@ async def get_quota_status(tenant_id: Optional[str] = None):
     status = check_query_quota(uuid_tenant)
     return status
 
+@router.get("/pricing")
+async def get_billing_pricing():
+    """Returns canonical USD plan prices and live converted INR amounts."""
+    return get_live_plan_pricing()
+
 @router.post("/razorpay/create-order")
 async def razorpay_create_order(request: Request):
     """
-    Creates a Razorpay order for upgrading to Solo (₹2,499/mo) or Teams (₹7,999/mo).
+    Creates a Razorpay order for upgrading to Lead Only ($4/mo) or Team ($19/mo),
+    converted live to INR at the current USD->INR exchange rate.
     Returns order_id, amount, currency, and key_id for the frontend Checkout.js.
     """
     data = await request.json()
